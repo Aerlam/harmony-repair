@@ -60,8 +60,8 @@ function renderContracts() {
     const file = contract.contractFile ? '<div class="contract-attached"><span>Contrat signé : ' + safe(contract.contractFile.filename || "contrat.pdf") + '</span><button class="file-button" type="button" data-action="open-contract-file" data-id="' + safe(contract.id) + '">Ouvrir</button><button class="remove-link" type="button" data-action="remove-contract-file" data-id="' + safe(contract.id) + '">Retirer</button></div>' : '<small class="contract-no-file">Aucun contrat signé joint</small>';
     const invoicePrice = Number.isSafeInteger(contract.invoicePrice) ? contract.invoicePrice : Number(contract.weeklyPrice) || 0;
     const notes = [
-      contract.contractTypeComment ? '<div class="contract-note"><strong>Type de contrat</strong><p>' + safe(contract.contractTypeComment) + '</p></div>' : '',
-      contract.vehicleTypesComment ? '<div class="contract-note"><strong>Véhicules concernés</strong><p>' + safe(contract.vehicleTypesComment) + '</p></div>' : '',
+      contract.contractTypeComment ? '<div class="contract-note"><strong>Note interne — direction</strong><p>' + safe(contract.contractTypeComment) + '</p></div>' : '',
+      contract.vehicleTypesComment ? '<div class="contract-note"><strong>Note complémentaire — usage futur</strong><p>' + safe(contract.vehicleTypesComment) + '</p></div>' : '',
     ].join("");
     const weeklyUsage = contract.weeklyUsage || { counts: {} };
     const weeklyCounts = Object.entries(CONTRACT_SERVICES).map(([key, label]) => '<span>' + safe(label) + ' <strong>' + Number(weeklyUsage.counts?.[key] || 0) + '</strong></span>').join("");
