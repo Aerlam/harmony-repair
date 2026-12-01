@@ -124,24 +124,11 @@ document.querySelector("#contract-file-input")?.addEventListener("change", async
     let binary = "";
     for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
     pendingContractPdfData = btoa(binary);
-    tell("Lecture du contrat en cours… Le PDF sera joint à la fiche après son enregistrement.");
-    const result = await api("/api/management/employees?resource=contract-import", { method: "POST", body: JSON.stringify({ fileName: file.name, data: pendingContractPdfData }) });
-    const extracted = result.extracted || {};
-    const form = document.querySelector("#contract-form");
-    const detected = [];
-    const fill = (field, value, label) => { if (value !== null && value !== undefined && value !== "") { form.elements[field].value = value; detected.push(label); } };
-    fill("name", extracted.name, "nom");
-    if (extracted.category) form.elements.category.value = extracted.category;
-    if (extracted.weeklyPrice !== null && extracted.weeklyPrice !== undefined) fill("invoicePrice", extracted.weeklyPrice, "prix de la facture");
-    fill("contractTypeComment", extracted.contractTypeComment, "type de contrat");
-    fill("vehicleTypesComment", extracted.vehicleTypesComment, "types de véhicules");
-    if (Array.isArray(extracted.services) && extracted.services.length) {
-      for (const checkbox of form.querySelectorAll('input[name="services"]')) checkbox.checked = extracted.services.includes(checkbox.value);
-      detected.push("prestations");
-    }
-    tell(detected.length ? "Champs préremplis depuis le PDF : " + detected.join(", ") + ". Vérifie-les et complète ce qui manque avant d’enregistrer." : "Aucun champ reconnu dans ce PDF. Tu peux le joindre et remplir la fiche manuellement.");
+    tell("PDF ajouté. Saisis les informations du contrat et coche les prestations autorisées.");
   } catch (error) {
-    tell(error.message + " Tu peux quand même remplir les champs manuellement et joindre le PDF.", true);
+    pendingContractPdfData = "";
+    event.currentTarget.value = "";
+    tell("Impossible de lire ce PDF. Réessaie de sélectionner le fichier.", true);
   }
 });
 document.querySelector("#contract-form")?.addEventListener("submit", async (event) => {
