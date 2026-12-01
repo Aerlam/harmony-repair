@@ -1,8 +1,14 @@
 const SERVICE_LABELS = { repair: "Réparation", impound: "Fourrière", displacement: "Dépannage" };
 const resultsElement = document.querySelector("#service-results");
 const notice = document.querySelector("#service-notice");
+const searchInput = document.querySelector("#service-search");
+const suggestionsElement = document.querySelector("#partner-suggestions");
 let lastResults = [];
+let matchingResults = [];
+let highlightedSuggestion = -1;
+let selectedContractId = "";
 let searchTimer;
+let searchSequence = 0;
 function safe(value) {
   const element = document.createElement("span");
   element.textContent = value || "";
@@ -24,7 +30,6 @@ async function api(url, options = {}) {
   const data = await response.json().catch(() => ({}));
   const errors = {
     employee_access_required: "Ton compte Discord n’est pas encore associé à une fiche employé. Demande à la direction d’ajouter ton ID Discord.",
-    member_required: "Choisis un membre dans la liste du partenaire.",
     member_list_empty: "Aucun membre n’est enregistré sur la fiche de ce partenaire.",
     member_not_found: "Ce membre n’apparaît plus dans la liste du partenaire. Relance la recherche.",
     member_not_authorized: "Ce membre n’est pas autorisé par le contrat.",
@@ -69,28 +74,110 @@ function renderResults(results) {
   }).join("");
 }
 
-async function searchPartners() {
-  const query = document.querySelector("#service-search").value.trim();
+function closeSuggestions() {
+  suggestionsElement.hidden = true;
+  searchInput.setAttribute("aria-expanded", "false");
+  searchInput.removeAttribute("aria-activedescendant");
+  highlightedSuggestion = -1;
+  matchingResults = [];
+}
+
+function renderSuggestions(results) {
+  matchingResults = results;
+  highlightedSuggestion = -1;
+  searchInput.removeAttribute("aria-activedescendant");
+  if (!results.length) {
+    suggestionsElement.innerHTML = '<div class="partner-suggestion-empty">Aucun contrat ni membre correspondant.</div>';
+  } else {
+    suggestionsElement.innerHTML = results.map((result, index) => {
+      const members = Array.isArray(result.members) ? result.members : [];
+      const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
+      const serviceSummary = (result.services || []).map((service) => SERVICE_LABELS[service]).filter(Boolean).join(" · ");
+      const memberHint = matchedMembers.length ? '<span class="partner-suggestion-match">Membre : ' + matchedMembers.map((member) => safe(member.firstName + ' ' + member.lastName + ' · ID ' + member.employeeNumber)).join(", ") + '</span>' : '<span class="partner-suggestion-match">' + (members.length ? members.length + ' membre(s) inscrit(s)' : 'Aucune liste nominative') + '</span>';
+      return '<button id="partner-suggestion-' + index + '" class="partner-suggestion" type="button" role="option" aria-selected="false" data-index="' + index + '"><strong>' + safe(result.name) + '</strong><small>' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + (serviceSummary ? ' · ' + safe(serviceSummary) : '') + '</small>' + memberHint + '</button>';
+    }).join("");
+  }
+  suggestionsElement.hidden = false;
+  searchInput.setAttribute("aria-expanded", "true");
+}
+
+function selectSuggestion(index) {
+  const result = matchingResults[index];
+  if (!result) return;
+  selectedContractId = result.id;
+  searchInput.value = result.name;
+  closeSuggestions();
+  renderResults([result]);
+  showNotice("");
+}
+
+function moveSuggestionHighlight(direction) {
+  if (!matchingResults.length) return;
+  highlightedSuggestion = (highlightedSuggestion + direction + matchingResults.length) % matchingResults.length;
+  suggestionsElement.querySelectorAll(".partner-suggestion").forEach((option, index) => {
+    const active = index === highlightedSuggestion;
+    option.classList.toggle("active", active);
+    option.setAttribute("aria-selected", String(active));
+  });
+  searchInput.setAttribute("aria-activedescendant", "partner-suggestion-" + highlightedSuggestion);
+}
+
+async function searchPartners({ refreshSelected = false } = {}) {
+  const query = searchInput.value.trim();
+  const requestSequence = ++searchSequence;
   if (query.length < 2) {
+    matchingResults = [];
+    closeSuggestions();
     renderResults([]);
     resultsElement.innerHTML = '<div class="empty-row">Saisis au moins deux caractères pour rechercher un partenaire.</div>';
     return;
   }
-    resultsElement.innerHTML = '<div class="loading">Recherche des contrats…</div>';
+  resultsElement.innerHTML = '<div class="empty-row">Sélectionne un partenaire dans les suggestions.</div>';
   try {
     const data = await api("/api/management/employees?resource=usage&q=" + encodeURIComponent(query));
+    if (requestSequence !== searchSequence || query !== searchInput.value.trim()) return;
     document.querySelector("#garage-employee-name").textContent = data.employee.firstName + " " + data.employee.lastName;
     document.querySelector("#usage-week").textContent = data.week;
-    renderResults(data.results);
+    renderSuggestions(data.results);
+    if (refreshSelected && selectedContractId) {
+      const selected = data.results.find((result) => result.id === selectedContractId);
+      if (selected) {
+        closeSuggestions();
+        renderResults([selected]);
+      }
+    }
     showNotice("");
   } catch (error) {
+    if (requestSequence !== searchSequence) return;
+    closeSuggestions();
     resultsElement.innerHTML = '<div class="empty-row">' + safe(error.message) + '</div>';
     showNotice(error.message, true);
   }
 }
 
-document.querySelector("#service-search-form").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(searchTimer); searchPartners(); });
-document.querySelector("#service-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = window.setTimeout(searchPartners, 300); });
+document.querySelector("#service-search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearTimeout(searchTimer);
+  if (matchingResults.length) selectSuggestion(highlightedSuggestion >= 0 ? highlightedSuggestion : 0);
+  else searchPartners();
+});
+searchInput.addEventListener("input", () => {
+  selectedContractId = "";
+  clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => searchPartners(), 250);
+});
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown") { event.preventDefault(); moveSuggestionHighlight(1); }
+  else if (event.key === "ArrowUp") { event.preventDefault(); moveSuggestionHighlight(-1); }
+  else if (event.key === "Escape") closeSuggestions();
+});
+suggestionsElement.addEventListener("click", (event) => {
+  const option = event.target.closest(".partner-suggestion");
+  if (option) selectSuggestion(Number(option.dataset.index));
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!event.target.closest(".service-search-form")) closeSuggestions();
+});
 resultsElement.addEventListener("click", async (event) => {
   const removeButton = event.target.closest(".usage-remove");
   if (removeButton) {
@@ -100,7 +187,7 @@ resultsElement.addEventListener("click", async (event) => {
     try {
       await api("/api/management/employees?resource=usage", { method: "DELETE", body: JSON.stringify({ contractId: card.dataset.contractId, eventId: removeButton.dataset.eventId }) });
       showNotice(SERVICE_LABELS[removeButton.dataset.service] + " retirée du compteur de " + card.querySelector(".service-result-heading h3").textContent + ".");
-      await searchPartners();
+      await searchPartners({ refreshSelected: true });
     } catch (error) { showNotice(error.message, true); removeButton.disabled = false; }
     return;
   }
@@ -116,7 +203,7 @@ resultsElement.addEventListener("click", async (event) => {
   try {
     await api("/api/management/employees?resource=usage", { method: "POST", body: JSON.stringify({ contractId: result.id, service: button.dataset.service, memberNumber: memberNumber || "" }) });
     showNotice(SERVICE_LABELS[button.dataset.service] + " enregistrée pour " + (member ? member.firstName + " " + member.lastName + " (ID " + member.employeeNumber + ")" : result.name) + ".");
-    await searchPartners();
+    await searchPartners({ refreshSelected: true });
   } catch (error) { showNotice(error.message, true); }
   finally { button.disabled = false; }
 });
@@ -140,7 +227,7 @@ resultsElement.addEventListener("submit", async (event) => {
 
 window.addEventListener("harmony:refresh", () => {
   if (document.visibilityState !== "visible") return;
-  if (document.querySelector("#service-search").value.trim().length >= 2) searchPartners();
+  if (searchInput.value.trim().length >= 2) searchPartners({ refreshSelected: Boolean(selectedContractId) });
 });
 
 Promise.resolve(window.siteAccessReady).then((access) => {
