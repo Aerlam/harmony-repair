@@ -29,7 +29,7 @@ async function api(url, options = {}) {
   }
   const data = await response.json().catch(() => ({}));
   const errors = {
-    employee_access_required: "Ton compte Discord n’est pas encore associé à une fiche employé. Demande à la direction d’ajouter ton ID Discord.",
+    employee_access_required: "Ton compte Discord n’a pas accès à cette page. Demande à la direction de vérifier les autorisations de l’onglet Partenaires.",
     member_list_empty: "Aucun membre n’est enregistré sur la fiche de ce partenaire.",
     member_not_found: "Ce membre n’apparaît plus dans la liste du partenaire. Relance la recherche.",
     member_not_authorized: "Ce membre n’est pas autorisé par le contrat.",
@@ -136,7 +136,7 @@ async function searchPartners({ refreshSelected = false } = {}) {
   try {
     const data = await api("/api/management/employees?resource=usage&q=" + encodeURIComponent(query));
     if (requestSequence !== searchSequence || query !== searchInput.value.trim()) return;
-    document.querySelector("#garage-employee-name").textContent = data.employee.firstName + " " + data.employee.lastName;
+    document.querySelector("#garage-employee-name").textContent = data.employee.name || [data.employee.firstName, data.employee.lastName].filter(Boolean).join(" ") || "Compte connecté";
     document.querySelector("#usage-week").textContent = data.week;
     renderSuggestions(data.results);
     if (refreshSelected && selectedContractId) {
