@@ -48,13 +48,18 @@ function renderResults(results) {
     const services = (result.services || []).filter((service) => SERVICE_LABELS[service]);
     const pills = services.map((service) => '<span class="service-pill">' + safe(SERVICE_LABELS[service]) + '</span>').join("");
     const counters = services.map((service) => '<div class="usage-counter"><small>' + safe(SERVICE_LABELS[service]) + '</small><strong>' + Number(result.counts?.[service] || 0) + '</strong></div>').join("");
+    const contractNotes = [
+      result.contractTypeComment ? '<div class="contract-note"><strong>Type de contrat</strong><p>' + safe(result.contractTypeComment) + '</p></div>' : '',
+      result.vehicleTypesComment ? '<div class="contract-note"><strong>Véhicules concernés</strong><p>' + safe(result.vehicleTypesComment) + '</p></div>' : '',
+    ].join("");
+    const invoicePrice = Number.isSafeInteger(result.invoicePrice) ? '<p class="service-invoice-price">Prix de la facture : <strong>' + result.invoicePrice.toLocaleString("fr-FR") + ' $</strong></p>' : '';
     const members = Array.isArray(result.members) ? result.members : [];
     const options = members.map((member) => '<option value="' + safe(member.employeeNumber) + '"' + (result.preselectedMemberNumber === member.employeeNumber ? ' selected' : '') + '>' + safe(member.lastName + ' ' + member.firstName + ' · ID ' + member.employeeNumber) + '</option>').join("");
     const target = members.length ? '<div class="usage-target"><label>Membre concerné<select name="memberNumber" required><option value="">Choisir un membre</option>' + options + '</select></label></div>' : '<p class="restricted-message">Aucune liste de membres n’est enregistrée pour ce partenaire. La direction peut l’ajouter ou la compléter dans l’onglet Contrats.</p>';
     const actions = members.length ? services.map((service) => '<button class="button usage-add" type="button" data-service="' + service + '" data-result-index="' + index + '">+ ' + safe(SERVICE_LABELS[service]) + '</button>').join("") : "";
     const serviceEditor = '<details class="partner-service-manager"><summary>Ajouter / enlever des prestations</summary><form class="partner-service-form" data-id="' + safe(result.id) + '"><div>' + Object.entries(SERVICE_LABELS).map(([key, label]) => '<label><input type="checkbox" name="services" value="' + key + '"' + (services.includes(key) ? ' checked' : '') + '><span>' + safe(label) + '</span></label>').join("") + '</div><button class="file-button" type="submit">Enregistrer</button></form></details>';
     const recent = (result.recent || []).length ? '<div class="usage-history"><h3>Enregistré cette semaine</h3><ul>' + result.recent.map((event) => '<li><strong>' + safe(event.memberName) + '</strong><span>' + (event.employeeNumber ? 'ID ' + safe(event.employeeNumber) + ' · ' : '') + safe(result.name) + ' · ' + safe(SERVICE_LABELS[event.service] || event.service) + '</span><small>' + safe(new Date(event.createdAt).toLocaleString("fr-FR")) + ' · saisi par ' + safe(event.actorName) + '</small></li>').join("") + '</ul></div>' : '';
-    return '<article class="service-result-card" data-contract-id="' + safe(result.id) + '"><div class="service-result-heading"><div><div class="contract-kind">' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + '</div><h3>' + safe(result.name) + '</h3></div><span class="usage-week-tag">' + safe(document.querySelector("#usage-week").textContent) + '</span></div><div class="contract-services">' + pills + '</div><p class="service-result-intro">Prestations prévues au contrat</p>' + serviceEditor + target + '<div class="usage-counters">' + counters + '</div><div class="usage-actions">' + actions + '</div>' + recent + '</article>';
+    return '<article class="service-result-card" data-contract-id="' + safe(result.id) + '"><div class="service-result-heading"><div><div class="contract-kind">' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + '</div><h3>' + safe(result.name) + '</h3></div><span class="usage-week-tag">' + safe(document.querySelector("#usage-week").textContent) + '</span></div>' + invoicePrice + contractNotes + '<div class="contract-services">' + pills + '</div><p class="service-result-intro">Prestations prévues au contrat</p>' + serviceEditor + target + '<div class="usage-counters">' + counters + '</div><div class="usage-actions">' + actions + '</div>' + recent + '</article>';
   }).join("");
 }
 
@@ -123,3 +128,4 @@ window.addEventListener("harmony:refresh", () => {
 Promise.resolve(window.siteAccessReady).then((access) => {
   if (access?.tabs?.includes("services")) searchPartners();
 });
+
