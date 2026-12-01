@@ -1,4 +1,4 @@
-const SERVICE_LABELS = { repair: "Réparation", impound: "Dépannage / fourrière", displacement: "Déplacement" };
+const SERVICE_LABELS = { repair: "Réparation", impound: "Fourrière", displacement: "Dépannage" };
 const resultsElement = document.querySelector("#service-results");
 const notice = document.querySelector("#service-notice");
 let lastResults = [];
@@ -32,6 +32,9 @@ async function api(url, options = {}) {
     invalid_usage: "La prestation n’a pas pu être enregistrée.",
     invalid_contract: "Vérifie qu’au moins une prestation est autorisée pour ce contrat.",
     contract_not_found: "Ce contrat n’existe plus. Relance la recherche.",
+    usage_not_found: "Cette prestation n’est plus dans le compteur de la semaine.",
+    usage_already_removed: "Cette prestation a déjà été retirée du compteur.",
+    member_required: "Choisis le membre concerné dans la liste du groupe.",
     storage_unavailable: "Le stockage est momentanément indisponible.",
   };
   if (!response.ok) throw new Error(errors[data.error] || "Une erreur est survenue. Réessaie.");
@@ -55,11 +58,14 @@ function renderResults(results) {
     const invoicePrice = Number.isSafeInteger(result.invoicePrice) ? '<p class="service-invoice-price">Prix de la facture : <strong>' + result.invoicePrice.toLocaleString("fr-FR") + ' $</strong></p>' : '';
     const members = Array.isArray(result.members) ? result.members : [];
     const options = members.map((member) => '<option value="' + safe(member.employeeNumber) + '"' + (result.preselectedMemberNumber === member.employeeNumber ? ' selected' : '') + '>' + safe(member.lastName + ' ' + member.firstName + ' · ID ' + member.employeeNumber) + '</option>').join("");
-    const target = members.length ? '<div class="usage-target"><label>Membre concerné<select name="memberNumber" required><option value="">Choisir un membre</option>' + options + '</select></label></div>' : '<p class="restricted-message">Aucune liste de membres n’est enregistrée pour ce partenaire. La direction peut l’ajouter ou la compléter dans l’onglet Contrats.</p>';
-    const actions = members.length ? services.map((service) => '<button class="button usage-add" type="button" data-service="' + service + '" data-result-index="' + index + '">+ ' + safe(SERVICE_LABELS[service]) + '</button>').join("") : "";
+    const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
+    const matchNotice = matchedMembers.length ? '<p class="service-result-match">Membre trouvé : ' + matchedMembers.map((member) => '<strong>' + safe(member.firstName + ' ' + member.lastName) + ' · ID ' + safe(member.employeeNumber) + '</strong>').join(", ") + '</p>' : '';
+    const target = members.length ? '<details class="usage-target" open><summary>Membres du groupe (' + members.length + ')</summary><label>Membre concerné<select name="memberNumber" required><option value="">Choisir un membre</option>' + options + '</select></label></details>' : result.restricted ? '<p class="restricted-message">Ce contrat est limité à des membres précis. La direction doit ajouter leur liste avant d’enregistrer une prestation.</p>' : '<p class="restricted-message">Aucune liste de membres : les prestations seront comptées au nom du groupe.</p>';
+    const canRecordUsage = members.length > 0 || !result.restricted;
+    const actions = canRecordUsage ? services.map((service) => '<button class="button usage-add" type="button" data-service="' + service + '" data-result-index="' + index + '">+ ' + safe(SERVICE_LABELS[service]) + '</button>').join("") : '';
     const serviceEditor = '<details class="partner-service-manager"><summary>Ajouter / enlever des prestations</summary><form class="partner-service-form" data-id="' + safe(result.id) + '"><div>' + Object.entries(SERVICE_LABELS).map(([key, label]) => '<label><input type="checkbox" name="services" value="' + key + '"' + (services.includes(key) ? ' checked' : '') + '><span>' + safe(label) + '</span></label>').join("") + '</div><button class="file-button" type="submit">Enregistrer</button></form></details>';
-    const recent = (result.recent || []).length ? '<div class="usage-history"><h3>Enregistré cette semaine</h3><ul>' + result.recent.map((event) => '<li><strong>' + safe(event.memberName) + '</strong><span>' + (event.employeeNumber ? 'ID ' + safe(event.employeeNumber) + ' · ' : '') + safe(result.name) + ' · ' + safe(SERVICE_LABELS[event.service] || event.service) + '</span><small>' + safe(new Date(event.createdAt).toLocaleString("fr-FR")) + ' · saisi par ' + safe(event.actorName) + '</small></li>').join("") + '</ul></div>' : '';
-    return '<article class="service-result-card" data-contract-id="' + safe(result.id) + '"><div class="service-result-heading"><div><div class="contract-kind">' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + '</div><h3>' + safe(result.name) + '</h3></div><span class="usage-week-tag">' + safe(document.querySelector("#usage-week").textContent) + '</span></div>' + invoicePrice + contractNotes + '<div class="contract-services">' + pills + '</div><p class="service-result-intro">Prestations prévues au contrat</p>' + serviceEditor + target + '<div class="usage-counters">' + counters + '</div><div class="usage-actions">' + actions + '</div>' + recent + '</article>';
+    const recent = (result.recent || []).length ? '<div class="usage-history"><h3>Prestations enregistrées cette semaine</h3><ul>' + result.recent.map((event) => '<li><strong>' + safe(event.memberName) + '</strong><span>' + (event.employeeNumber ? 'ID ' + safe(event.employeeNumber) + ' · ' : '') + safe(result.name) + ' · ' + safe(SERVICE_LABELS[event.service] || event.service) + '</span><small>' + safe(new Date(event.createdAt).toLocaleString("fr-FR")) + ' · saisi par ' + safe(event.actorName) + '</small><button class="remove-link usage-remove" type="button" data-event-id="' + safe(event.id) + '" data-service="' + safe(event.service) + '">Retirer cette prestation</button></li>').join("") + '</ul></div>' : '';
+    return '<article class="service-result-card" data-contract-id="' + safe(result.id) + '"><div class="service-result-heading"><div><div class="contract-kind">' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + '</div><h3>' + safe(result.name) + '</h3></div><span class="usage-week-tag">' + safe(document.querySelector("#usage-week").textContent) + '</span></div>' + matchNotice + invoicePrice + contractNotes + '<div class="contract-services">' + pills + '</div><p class="service-result-intro">Prestations prévues au contrat</p>' + serviceEditor + target + '<div class="usage-counters">' + counters + '</div><div class="usage-actions">' + actions + '</div>' + recent + '</article>';
   }).join("");
 }
 
@@ -86,18 +92,30 @@ async function searchPartners() {
 document.querySelector("#service-search-form").addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(searchTimer); searchPartners(); });
 document.querySelector("#service-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = window.setTimeout(searchPartners, 300); });
 resultsElement.addEventListener("click", async (event) => {
+  const removeButton = event.target.closest(".usage-remove");
+  if (removeButton) {
+    const card = removeButton.closest(".service-result-card");
+    if (!card || !confirm("Retirer cette prestation du compteur hebdomadaire ?")) return;
+    removeButton.disabled = true;
+    try {
+      await api("/api/management/employees?resource=usage", { method: "DELETE", body: JSON.stringify({ contractId: card.dataset.contractId, eventId: removeButton.dataset.eventId }) });
+      showNotice(SERVICE_LABELS[removeButton.dataset.service] + " retirée du compteur de " + card.querySelector(".service-result-heading h3").textContent + ".");
+      await searchPartners();
+    } catch (error) { showNotice(error.message, true); removeButton.disabled = false; }
+    return;
+  }
   const button = event.target.closest(".usage-add");
   if (!button) return;
   const result = lastResults[Number(button.dataset.resultIndex)];
   if (!result) return;
   const card = button.closest(".service-result-card");
   const memberNumber = card.querySelector('[name="memberNumber"]')?.value;
-  const member = result.members.find((item) => item.employeeNumber === memberNumber);
-  if (!member) { showNotice("Choisis un membre dans la liste du partenaire.", true); return; }
+  const member = memberNumber ? result.members.find((item) => item.employeeNumber === memberNumber) : null;
+  if (result.members.length && !member) { showNotice("Choisis un membre dans la liste du partenaire.", true); return; }
   button.disabled = true;
   try {
-    await api("/api/management/employees?resource=usage", { method: "POST", body: JSON.stringify({ contractId: result.id, service: button.dataset.service, memberNumber }) });
-    showNotice(SERVICE_LABELS[button.dataset.service] + " enregistrée pour " + member.firstName + " " + member.lastName + " (ID " + member.employeeNumber + ") · " + result.name + ".");
+    await api("/api/management/employees?resource=usage", { method: "POST", body: JSON.stringify({ contractId: result.id, service: button.dataset.service, memberNumber: memberNumber || "" }) });
+    showNotice(SERVICE_LABELS[button.dataset.service] + " enregistrée pour " + (member ? member.firstName + " " + member.lastName + " (ID " + member.employeeNumber + ")" : result.name) + ".");
     await searchPartners();
   } catch (error) { showNotice(error.message, true); }
   finally { button.disabled = false; }
