@@ -22,7 +22,7 @@ async function api(url, options = {}) {
   const batchErrors = { invalid_employee_batch: "Vérifie les lignes : Nom, Prénom et ID unique, puis choisis un rôle pour le lot.", employee_number_duplicate_in_batch: "Un ID unique apparaît plusieurs fois dans le copier-coller.", employee_number_exists: "Un des ID uniques du lot est déjà utilisé.", bulk_creation_failed: "L’ajout du lot a échoué. Recharge la liste avant de réessayer." };
   if (!response.ok && batchErrors[data.error]) throw new Error(batchErrors[data.error]);
   if (!response.ok && data.error === "contract_file_upload_failed") throw new Error("La fiche est enregistrée, mais le PDF n’a pas pu être stocké. Réessaie l’ajout du fichier.");
-  if (!response.ok) throw new Error(({ invalid_employee: "Vérifie les informations saisies, notamment l’ID Discord et le rôle.", employee_number_exists: "Cet ID unique est déjà utilisé.", employee_discord_id_exists: "Cet ID Discord est déjà associé à un autre employé.", invalid_role_permissions: "Chaque rôle doit conserver au moins un onglet accessible.", invalid_contract: "Vérifie le nom, le type, le nombre de membres déclarés, le prix et les prestations. Si le contrat est limité à certaines personnes, complète leurs prénoms et noms.", contract_exists: "Un contrat de cette catégorie porte déjà ce nom.", invalid_contract_file: "Le fichier du contrat est invalide.", unsupported_contract_file: "Le fichier doit être un PDF valide.", contract_file_too_large: "Le PDF dépasse la limite de 3 Mo.", contract_file_not_found: "Aucun PDF de contrat n’est enregistré.", contract_pdf_unreadable: "Aucun texte exploitable n’a été trouvé. Tu peux toujours joindre le PDF et remplir la fiche manuellement.", unsupported_file_type: "Format refusé : PDF, JPG, PNG ou WebP uniquement.", file_too_large: "Le fichier dépasse la limite de 4 Mo.", storage_unavailable: "Le stockage est momentanément indisponible." })[data.error] || "Une erreur est survenue. Réessaie.");
+  if (!response.ok) throw new Error(({ invalid_employee: "Vérifie les informations saisies, notamment l’ID Discord et le rôle.", employee_number_exists: "Cet ID unique est déjà utilisé.", employee_discord_id_exists: "Cet ID Discord est déjà associé à un autre employé.", invalid_role_permissions: "Chaque rôle doit conserver au moins un onglet accessible.", invalid_contract: "Vérifie le nom, le prix de la facture et coche au moins une prestation autorisée.", contract_exists: "Un partenaire porte déjà ce nom.", invalid_contract_file: "Le fichier du contrat est invalide.", unsupported_contract_file: "Le fichier doit être un PDF valide.", contract_file_too_large: "Le PDF dépasse la limite de 3 Mo.", contract_file_not_found: "Aucun PDF de contrat n’est enregistré.", contract_pdf_unreadable: "Aucun texte exploitable n’a été trouvé. Tu peux toujours joindre le PDF et remplir la fiche manuellement.", unsupported_file_type: "Format refusé : PDF, JPG, PNG ou WebP uniquement.", file_too_large: "Le fichier dépasse la limite de 4 Mo.", storage_unavailable: "Le stockage est momentanément indisponible." })[data.error] || "Une erreur est survenue. Réessaie.");
   return data;
 }
 function hasDocument(employee, type) {
@@ -56,17 +56,19 @@ function renderContracts() {
     const serviceLabels = contract.services.map((service) => CONTRACT_SERVICES[service]).filter(Boolean);
     const services = serviceLabels.map((label) => '<span class="service-pill">' + safe(label) + '</span>').join("");
     const serviceManager = '<details class="contract-service-manager"><summary>Ajouter / enlever des prestations</summary><form class="contract-services-form" data-id="' + safe(contract.id) + '"><div>' + Object.entries(CONTRACT_SERVICES).map(([key, label]) => '<label><input type="checkbox" name="services" value="' + key + '"' + (contract.services.includes(key) ? ' checked' : '') + '><span>' + safe(label) + '</span></label>').join("") + '</div><button class="file-button" type="submit">Enregistrer</button></form></details>';
-    const people = contract.restrictToPeople ? contract.authorizedPeople.map((person) => safe(person.firstName + " " + person.lastName)).join(", ") : "Ouvert à tous les membres du groupe";
     const date = contract.updatedAt || contract.createdAt;
     const file = contract.contractFile ? '<div class="contract-attached"><span>Contrat signé : ' + safe(contract.contractFile.filename || "contrat.pdf") + '</span><button class="file-button" type="button" data-action="open-contract-file" data-id="' + safe(contract.id) + '">Ouvrir</button><button class="remove-link" type="button" data-action="remove-contract-file" data-id="' + safe(contract.id) + '">Retirer</button></div>' : '<small class="contract-no-file">Aucun contrat signé joint</small>';
-    const declaredMembers = Number.isInteger(contract.declaredMembers) && contract.declaredMembers > 0 ? contract.declaredMembers + ' membre' + (contract.declaredMembers > 1 ? 's' : '') + ' déclarés' : 'Effectif déclaré non renseigné';
-    const priceUnit = contract.pricingMode === "per_member" ? ' $ / membre / semaine' : ' $ / semaine';
+    const invoicePrice = Number.isSafeInteger(contract.invoicePrice) ? contract.invoicePrice : Number(contract.weeklyPrice) || 0;
+    const notes = [
+      contract.contractTypeComment ? '<div class="contract-note"><strong>Type de contrat</strong><p>' + safe(contract.contractTypeComment) + '</p></div>' : '',
+      contract.vehicleTypesComment ? '<div class="contract-note"><strong>Véhicules concernés</strong><p>' + safe(contract.vehicleTypesComment) + '</p></div>' : '',
+    ].join("");
     const weeklyUsage = contract.weeklyUsage || { counts: {} };
     const weeklyCounts = Object.entries(CONTRACT_SERVICES).map(([key, label]) => '<span>' + safe(label) + ' <strong>' + Number(weeklyUsage.counts?.[key] || 0) + '</strong></span>').join("");
     const memberCount = Array.isArray(contract.members) ? contract.members.length : 0;
     const members = memberCount ? '<details class="contract-member-summary"><summary>Membres enregistrés (' + memberCount + ')</summary><ul>' + contract.members.map((member) => '<li>' + safe(member.firstName + ' ' + member.lastName) + ' <small>ID ' + safe(member.employeeNumber) + '</small></li>').join("") + '</ul></details>' : '<small class="contract-no-members">Aucune liste de membres enregistrée</small>';
     const usageMembers = Array.isArray(weeklyUsage.members) && weeklyUsage.members.length ? '<details class="contract-member-summary"><summary>Détail des prestations par membre</summary><ul>' + weeklyUsage.members.map((member) => '<li>' + safe([member.firstName, member.lastName].filter(Boolean).join(" ") || member.employeeNumber || "Membre") + (member.employeeNumber ? ' <small>ID ' + safe(member.employeeNumber) + '</small>' : '') + ' — Réparation ' + Number(member.counts.repair || 0) + ', dépannage ' + Number(member.counts.impound || 0) + ', déplacement ' + Number(member.counts.displacement || 0) + '</li>').join("") + '</ul></details>' : '';
-    return '<article class="contract-card"><div class="contract-card-main"><div class="contract-kind">' + safe(CONTRACT_CATEGORIES[contract.category] || "Groupe") + '</div><h3>' + safe(contract.name) + '</h3><div class="contract-meta"><span>' + declaredMembers + '</span><span>' + Number(contract.weeklyPrice).toLocaleString("fr-FR") + priceUnit + '</span></div><div class="contract-services">' + services + '</div>' + serviceManager + '<div class="weekly-contract-usage"><small>Prestations cette semaine (' + safe(contractsWeek || "") + ')</small><div>' + weeklyCounts + '</div></div>' + members + usageMembers + '<small class="contract-people">' + (contract.restrictToPeople ? "Personnes autorisées : " : "Accès : ") + people + '</small>' + file + '<small class="contract-date">Mis à jour le ' + (date ? new Date(date).toLocaleDateString("fr-FR") : "—") + '</small></div><div class="contract-actions"><button class="edit-link" type="button" data-action="edit-contract" data-id="' + safe(contract.id) + '">Modifier</button><button class="remove-link" type="button" data-action="delete-contract" data-id="' + safe(contract.id) + '">Supprimer</button></div></article>';
+    return '<article class="contract-card"><div class="contract-card-main"><div class="contract-kind">' + safe(CONTRACT_CATEGORIES[contract.category] || "Partenaire") + '</div><h3>' + safe(contract.name) + '</h3><div class="contract-meta"><span>Facture : ' + invoicePrice.toLocaleString("fr-FR") + ' $</span></div>' + notes + '<div class="contract-services">' + services + '</div>' + serviceManager + '<div class="weekly-contract-usage"><small>Prestations cette semaine (' + safe(contractsWeek || "") + ')</small><div>' + weeklyCounts + '</div></div>' + members + usageMembers + file + '<small class="contract-date">Mis à jour le ' + (date ? new Date(date).toLocaleDateString("fr-FR") : "—") + '</small></div><div class="contract-actions"><button class="edit-link" type="button" data-action="edit-contract" data-id="' + safe(contract.id) + '">Modifier</button><button class="remove-link" type="button" data-action="delete-contract" data-id="' + safe(contract.id) + '">Supprimer</button></div></article>';
   }).join("") : '<div class="empty-row">Aucun contrat enregistré. Ajoute le premier groupe ci-dessus.</div>';
   document.querySelector("#contract-count").textContent = contracts.length;
   if (currentKind === "employee") {
@@ -81,24 +83,16 @@ function resetContractForm() {
   pendingContractPdfData = "";
   contractFormDirty = false;
   form.reset();
-  syncContractPriceLabel();
-  document.querySelector("#contract-restricted").checked = false;
-  document.querySelector("#contract-people-fields").hidden = true;
-  document.querySelector("#contract-people-list").replaceChildren();
   document.querySelector("#contract-members-list").replaceChildren();
   updateContractMemberEmptyState();
+  document.querySelector("#contract-roster-import")?.removeAttribute("open");
+  document.querySelector("#contract-roster-paste")?.removeAttribute("open");
+  document.querySelector("#contract-roster-import-notice").textContent = "";
   document.querySelector("#contract-file-current").replaceChildren();
   document.querySelector("#contract-file-current").hidden = true;
-  document.querySelector("#contract-extra-fields").open = false;
   document.querySelector("#contract-form-title").textContent = "Ajouter un contrat";
   document.querySelector("#contract-submit-label").textContent = "Enregistrer le contrat";
   document.querySelector("#contract-cancel").hidden = true;
-}
-function syncContractPriceLabel() {
-  const perMember = document.querySelector("#contract-pricing-mode")?.value === "per_member";
-  document.querySelector("#contract-weekly-price-title").textContent = perMember ? "Tarif par membre et par semaine ($)" : "Prix du forfait par semaine ($)";
-  document.querySelector('[name="weeklyPrice"]').placeholder = perMember ? "Ex. 2 000" : "Ex. 35 000";
-  document.querySelector("#contract-price-help").textContent = perMember ? "Le total hebdomadaire estimé dépendra du nombre de membres déclarés." : "Indique 0 si le contrat est gratuit.";
 }
 async function loadContracts() {
   try {
@@ -116,7 +110,6 @@ async function loadContracts() {
 }
 document.querySelector("#contract-form")?.addEventListener("input", () => { contractFormDirty = true; });
 document.querySelector("#contract-form")?.addEventListener("change", () => { contractFormDirty = true; });
-document.querySelector("#contract-pricing-mode")?.addEventListener("change", syncContractPriceLabel);
 document.querySelector("#contract-file-input")?.addEventListener("change", async (event) => {
   const file = event.currentTarget.files?.[0];
   pendingContractPdfData = "";
@@ -138,19 +131,14 @@ document.querySelector("#contract-file-input")?.addEventListener("change", async
     const detected = [];
     const fill = (field, value, label) => { if (value !== null && value !== undefined && value !== "") { form.elements[field].value = value; detected.push(label); } };
     fill("name", extracted.name, "nom");
-    fill("category", extracted.category, "type");
-    fill("responsibleName", extracted.responsibleName, "responsable");
-    fill("declaredMembers", extracted.declaredMembers, "effectif déclaré");
-    fill("contactName", extracted.contactName, "contact");
-    fill("pricingMode", extracted.pricingMode, "formule tarifaire");
-    if (extracted.weeklyPrice !== null && extracted.weeklyPrice !== undefined) fill("weeklyPrice", extracted.weeklyPrice, "tarif");
-    fill("startDate", extracted.startDate, "date d’effet");
+    if (extracted.category) form.elements.category.value = extracted.category;
+    if (extracted.weeklyPrice !== null && extracted.weeklyPrice !== undefined) fill("invoicePrice", extracted.weeklyPrice, "prix de la facture");
+    fill("contractTypeComment", extracted.contractTypeComment, "type de contrat");
+    fill("vehicleTypesComment", extracted.vehicleTypesComment, "types de véhicules");
     if (Array.isArray(extracted.services) && extracted.services.length) {
       for (const checkbox of form.querySelectorAll('input[name="services"]')) checkbox.checked = extracted.services.includes(checkbox.value);
       detected.push("prestations");
     }
-    if (["responsable", "contact", "formule tarifaire", "date d’effet"].some((field) => detected.includes(field))) document.querySelector("#contract-extra-fields").open = true;
-    syncContractPriceLabel();
     tell(detected.length ? "Champs préremplis depuis le PDF : " + detected.join(", ") + ". Vérifie-les et complète ce qui manque avant d’enregistrer." : "Aucun champ reconnu dans ce PDF. Tu peux le joindre et remplir la fiche manuellement.");
   } catch (error) {
     tell(error.message + " Tu peux quand même remplir les champs manuellement et joindre le PDF.", true);
@@ -161,14 +149,10 @@ document.querySelector("#contract-form")?.addEventListener("submit", async (even
   const form = event.currentTarget;
   const payload = Object.fromEntries(new FormData(form));
   payload.services = new FormData(form).getAll("services");
-  payload.declaredMembers = Number(payload.declaredMembers);
-  payload.weeklyPrice = Number(payload.weeklyPrice);
-  payload.restrictToPeople = document.querySelector("#contract-restricted").checked;
-  payload.authorizedPeople = payload.restrictToPeople ? [...document.querySelectorAll(".contract-person-row")].map((row) => ({
-    firstName: row.querySelector('[name="authorizedFirstName"]').value.trim(),
-    lastName: row.querySelector('[name="authorizedLastName"]').value.trim(),
-    employeeNumber: row.querySelector('[name="authorizedEmployeeNumber"]').value.trim(),
-  })) : [];
+  payload.invoicePrice = Number(payload.invoicePrice);
+  payload.contractTypeComment = payload.contractTypeComment.trim();
+  payload.vehicleTypesComment = payload.vehicleTypesComment.trim();
+  if (!payload.services.length) { tell("Coche au moins une prestation autorisée.", true); return; }
   payload.members = [...document.querySelectorAll(".contract-member-row")].map((row) => ({
     firstName: row.querySelector('[name="memberFirstName"]').value.trim(),
     lastName: row.querySelector('[name="memberLastName"]').value.trim(),
@@ -240,28 +224,6 @@ document.querySelector("#contract-members-list")?.addEventListener("click", (eve
   button.closest(".contract-member-row").remove();
   updateContractMemberEmptyState();
 });
-function addAuthorizedPersonRow(person = {}) {
-  const row = document.createElement("div");
-  row.className = "contract-person-row";
-  row.innerHTML = '<label>Prénom<input name="authorizedFirstName" maxlength="60" autocomplete="given-name"></label><label>Nom<input name="authorizedLastName" maxlength="60" autocomplete="family-name"></label><label>ID unique<input name="authorizedEmployeeNumber" maxlength="24" pattern="[A-Za-zÀ-ž0-9_-]{2,24}" placeholder="ID du membre"></label><button class="icon-button" type="button" data-action="remove-authorized-person" aria-label="Retirer cette personne">×</button>';
-  row.querySelector('[name="authorizedFirstName"]').value = person.firstName || "";
-  row.querySelector('[name="authorizedLastName"]').value = person.lastName || "";
-  row.querySelector('[name="authorizedEmployeeNumber"]').value = person.employeeNumber || "";
-  for (const input of row.querySelectorAll("input")) input.required = document.querySelector("#contract-restricted").checked;
-  document.querySelector("#contract-people-list").append(row);
-}
-document.querySelector("#contract-restricted")?.addEventListener("change", (event) => {
-  const enabled = event.currentTarget.checked;
-  document.querySelector("#contract-people-fields").hidden = !enabled;
-  for (const input of document.querySelectorAll(".contract-person-row input")) input.required = enabled;
-  if (enabled && !document.querySelector(".contract-person-row")) addAuthorizedPersonRow();
-});
-document.querySelector("#contract-add-person")?.addEventListener("click", () => addAuthorizedPersonRow());
-document.querySelector("#contract-people-list")?.addEventListener("click", (event) => {
-  const button = event.target.closest('[data-action="remove-authorized-person"]');
-  if (!button) return;
-  button.closest(".contract-person-row").remove();
-});
 document.querySelector("#contract-list")?.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-action]");
   if (!button) return;
@@ -288,28 +250,16 @@ document.querySelector("#contract-list")?.addEventListener("click", async (event
     const form = document.querySelector("#contract-form");
     document.querySelector("#contract-file-input").value = "";
     form.elements.name.value = contract.name;
-    form.elements.category.value = contract.category;
-    form.elements.responsibleName.value = contract.responsibleName || "";
-    form.elements.declaredMembers.value = contract.declaredMembers ?? "";
-    form.elements.contactName.value = contract.contactName || "";
-    form.elements.pricingMode.value = contract.pricingMode || "flat";
-    form.elements.weeklyPrice.value = contract.weeklyPrice;
-    form.elements.startDate.value = contract.startDate || "";
-    document.querySelector("#contract-extra-fields").open = Boolean(contract.responsibleName || contract.contactName || contract.startDate || contract.pricingMode === "per_member");
-    syncContractPriceLabel();
+    form.elements.category.value = contract.category || "famille_groupe";
+    form.elements.invoicePrice.value = Number.isSafeInteger(contract.invoicePrice) ? contract.invoicePrice : contract.weeklyPrice;
+    form.elements.contractTypeComment.value = contract.contractTypeComment || "";
+    form.elements.vehicleTypesComment.value = contract.vehicleTypesComment || "";
     const currentFile = document.querySelector("#contract-file-current");
     if (contract.contractFile) {
       currentFile.innerHTML = 'PDF actuel : <strong>' + safe(contract.contractFile.filename || "contrat.pdf") + '</strong>. Sélectionne un autre PDF pour le remplacer.';
       currentFile.hidden = false;
     } else { currentFile.replaceChildren(); currentFile.hidden = true; }
     for (const checkbox of form.querySelectorAll('input[name="services"]')) checkbox.checked = contract.services.includes(checkbox.value);
-    const restricted = Boolean(contract.restrictToPeople);
-    document.querySelector("#contract-restricted").checked = restricted;
-    document.querySelector("#contract-people-fields").hidden = !restricted;
-    const peopleList = document.querySelector("#contract-people-list");
-    peopleList.replaceChildren();
-    if (restricted) (contract.authorizedPeople.length ? contract.authorizedPeople : [{}]).forEach(addAuthorizedPersonRow);
-    for (const input of peopleList.querySelectorAll("input")) input.required = restricted;
     const membersList = document.querySelector("#contract-members-list");
     membersList.replaceChildren();
     (contract.members || []).forEach(addContractMemberRow);
