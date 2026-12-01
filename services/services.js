@@ -49,8 +49,8 @@ function renderResults(results) {
     const pills = services.map((service) => '<span class="service-pill">' + safe(SERVICE_LABELS[service]) + '</span>').join("");
     const counters = services.map((service) => '<div class="usage-counter"><small>' + safe(SERVICE_LABELS[service]) + '</small><strong>' + Number(result.counts?.[service] || 0) + '</strong></div>').join("");
     const contractNotes = [
-      result.contractTypeComment ? '<div class="contract-note"><strong>Type de contrat</strong><p>' + safe(result.contractTypeComment) + '</p></div>' : '',
-      result.vehicleTypesComment ? '<div class="contract-note"><strong>Véhicules concernés</strong><p>' + safe(result.vehicleTypesComment) + '</p></div>' : '',
+      result.contractTypeComment ? '<div class="contract-note"><strong>Note interne — direction</strong><p>' + safe(result.contractTypeComment) + '</p></div>' : '',
+      result.vehicleTypesComment ? '<div class="contract-note"><strong>Note complémentaire — usage futur</strong><p>' + safe(result.vehicleTypesComment) + '</p></div>' : '',
     ].join("");
     const invoicePrice = Number.isSafeInteger(result.invoicePrice) ? '<p class="service-invoice-price">Prix de la facture : <strong>' + result.invoicePrice.toLocaleString("fr-FR") + ' $</strong></p>' : '';
     const members = Array.isArray(result.members) ? result.members : [];
