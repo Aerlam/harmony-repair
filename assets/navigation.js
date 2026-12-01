@@ -50,13 +50,17 @@ async function loadSiteAccess() {
     document.querySelectorAll("#director-name").forEach((element) => {
       element.textContent = access.user?.name || access.role || "Connecté";
     });
+    document.querySelectorAll("#garage-employee-name").forEach((element) => {
+      element.textContent = access.user?.name || access.role || "Connecté";
+    });
     const currentPath = location.pathname.replace(/\/+$/, "") || "/";
     const currentTab = SITE_TABS.find((tab) => tab.href.replace(/\/+$/, "") === currentPath);
     if (currentTab && !allowedTabs.has(currentTab.key) && visibleTabs.length) location.replace(visibleTabs[0].href);
     return access;
   } catch {
     for (const nav of navs) nav.textContent = "Accès momentanément indisponible";
-    // Let the page API run so it can report its own error instead of leaving a loading placeholder.
+    // Let the page's own API request run so it can show a useful error instead
+    // of leaving its loading placeholder on screen forever.
     return { unavailable: true, tabs: [] };
   }
 }
@@ -65,3 +69,4 @@ window.siteAccessReady = loadSiteAccess();
 window.addEventListener("harmony:refresh", (event) => {
   if (["local-change", "another-tab", "tab-visible", "periodic-sync"].includes(event.detail?.source)) loadSiteAccess();
 });
+
