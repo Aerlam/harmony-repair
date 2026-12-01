@@ -41,6 +41,17 @@
 .contract-note p { margin: 3px 0 0; white-space: pre-line; }
 .service-invoice-price { margin: 8px 0; color: #b9cbd2; font-size: 11px; }
 .service-invoice-price strong { color: var(--ink); }
+.service-search-form { position: relative; }
+.partner-suggestions { display: grid; max-height: 320px; overflow-y: auto; margin: -2px 0 2px; border: 1px solid #29414a; border-radius: 8px; background: #0a111b; box-shadow: 0 14px 28px #0007; }
+.service-search-form>.partner-suggestions { display: grid; }
+.partner-suggestions[hidden] { display: none; }
+.partner-suggestion { display: grid; gap: 4px; width: 100%; padding: 11px 13px; border: 0; border-bottom: 1px solid #203348; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.partner-suggestion:last-child { border-bottom: 0; }
+.partner-suggestion:hover, .partner-suggestion.active { background: #10243a; }
+.partner-suggestion strong { font: 700 12px Manrope, sans-serif; }
+.partner-suggestion small, .partner-suggestion-match { color: #91a5ad; font-size: 10px; }
+.partner-suggestion-match { color: #92d8fb; }
+.partner-suggestion-empty { padding: 12px 13px; color: #91a5ad; font-size: 11px; }
 .service-result-match { margin: 10px 0; color: #a9c0cb; font-size: 11px; }
 .service-result-match strong { color: var(--cyan); }
 .usage-target summary { color: #dce9ef; font-size: 11px; font-weight: 700; cursor: pointer; }
