@@ -27,8 +27,9 @@
       <section class="panel service-search-panel">
         <form id="service-search-form" class="service-search-form">
           <label for="service-search">Entreprise, famille/groupe, nom de membre ou ID unique</label>
-          <div><input id="service-search" type="search" minlength="2" autocomplete="off" placeholder="Ex. White Hacker ou HR-024"><button class="button" type="submit">Rechercher <span aria-hidden="true">⌕</span></button></div>
-          <small>Si le contrat contient une liste, sélectionne le membre et son ID unique. Sans liste, les prestations sont comptées au nom du groupe.</small>
+          <div><input id="service-search" type="search" minlength="2" autocomplete="off" placeholder="Ex. White Hacker ou HR-024" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="partner-suggestions"><button class="button" type="submit">Rechercher <span aria-hidden="true">⌕</span></button></div>
+          <div id="partner-suggestions" class="partner-suggestions" role="listbox" aria-label="Contrats partenaires correspondants" hidden></div>
+          <small>Les propositions associent automatiquement le nom du partenaire aux membres inscrits. Sélectionne un résultat pour ouvrir son contrat.</small>
         </form>
       </section>
       <section class="panel service-results-panel">
