@@ -1,0 +1,48 @@
+.contract-comments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.contract-comments label {
+  display: grid;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.contract-comments textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  border: 1px solid #29414a;
+  border-radius: 7px;
+  padding: 11px 12px;
+  background: #091319;
+  color: var(--ink);
+  font: 13px/1.55 "DM Sans";
+  outline-color: var(--cyan);
+}
+
+.contract-comments textarea::placeholder { color: #71858d; }
+
+.contract-note {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid #203348;
+  border-radius: 7px;
+  background: #0a111b;
+  color: #b9cbd2;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.contract-note strong { color: #9fc8dc; }
+.contract-note p { margin: 3px 0 0; white-space: pre-line; }
+.service-invoice-price { margin: 8px 0; color: #b9cbd2; font-size: 11px; }
+.service-invoice-price strong { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .contract-comments { grid-template-columns: 1fr; }
+}
+
