@@ -42,6 +42,9 @@
 .service-invoice-price { margin: 8px 0; color: #b9cbd2; font-size: 11px; }
 .service-invoice-price strong { color: var(--ink); }
 .service-search-form { position: relative; }
+.service-search-clear { flex: none; padding: 10px 12px; border: 1px solid #29414a; border-radius: 7px; background: #101824; color: #b9cbd2; font: 600 11px "DM Sans"; cursor: pointer; }
+.service-search-clear:hover { border-color: var(--cyan); color: var(--cyan); }
+.service-search-clear[hidden] { display: none; }
 .partner-suggestions { display: grid; max-height: 320px; overflow-y: auto; margin: -2px 0 2px; border: 1px solid #29414a; border-radius: 8px; background: #0a111b; box-shadow: 0 14px 28px #0007; }
 .service-search-form>.partner-suggestions { display: grid; }
 .partner-suggestions[hidden] { display: none; }
