@@ -3,6 +3,7 @@ const SITE_TABS = [
   { key: "employees", label: "Employés", href: "/employees/" },
   { key: "contracts", label: "Contrats", href: "/contracts/" },
   { key: "services", label: "Partenaires", href: "/services/" },
+  { key: "statistics", label: "Statistiques", href: "/statistics/" },
   { key: "directors", label: "Accès", href: "/directors/" },
 ];
 let lastAccessSignature = "";
@@ -76,4 +77,3 @@ window.siteAccessReady = loadSiteAccess();
 window.addEventListener("harmony:refresh", (event) => {
   if (["local-change", "another-tab", "tab-visible", "periodic-sync"].includes(event.detail?.source)) loadSiteAccess();
 });
-

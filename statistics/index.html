@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070b11">
+    <title>Statistiques — Harmony Repair</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/management/management.css">
+    <link rel="stylesheet" href="/assets/statistics.css">
+    <script src="/assets/navigation.js" defer></script>
+    <script src="/assets/site-sync.js" defer></script>
+    <script src="/statistics/statistics.js" defer></script>
+  </head>
+  <body data-page="statistics">
+    <header class="topbar">
+      <a class="brand" href="/management/"><img class="brand-mark" src="/assets/harmony-logo.png" alt=""><span>harmony<span class="brand-light">repair</span></span></a>
+      <nav class="nav" data-site-navigation aria-label="Navigation principale"></nav>
+      <div class="account"><span id="garage-employee-name">Connexion requise</span><a href="/login/">Compte Discord ↗</a></div>
+    </header>
+    <main class="shell statistics-shell">
+      <section class="welcome">
+        <div><div class="eyebrow"><i></i> ACTIVITÉ DU GARAGE</div><h1>Statistiques <em>hebdomadaires.</em></h1><p>Suivi des prestations partenaires et des saisies de chaque mécanicien.</p></div>
+        <span id="statistics-week" class="week-badge">Chargement…</span>
+      </section>
+      <div id="statistics-notice" class="notice" role="status" hidden></div>
+      <section class="panel statistics-panel">
+        <div class="panel-head"><div><div class="eyebrow">VOLUME PAR CONTRAT</div><h2>Contrats partenaires</h2></div></div>
+        <div id="contract-statistics" class="statistics-list"><div class="loading">Chargement des contrats…</div></div>
+      </section>
+      <section class="panel statistics-panel">
+        <div class="panel-head"><div><div class="eyebrow">PRESTATIONS ENREGISTRÉES PAR COMPTE</div><h2>Mécaniciens <span id="mechanic-count" class="count-pill">—</span></h2></div></div>
+        <p class="statistics-hint">Chaque saisie est attribuée au compte Discord de la personne qui l’a enregistrée dans Partenaires. Les mécaniciens sans compte Discord lié restent visibles, mais aucune saisie ne peut leur être attribuée.</p>
+        <div id="employee-statistics" class="statistics-list"><div class="loading">Chargement des mécaniciens…</div></div>
+      </section>
+      <section id="unassigned-section" class="panel statistics-panel" hidden>
+        <div class="panel-head"><div><div class="eyebrow">SAISIES HORS LISTE MÉCANIQUE</div><h2 id="unassigned-title">Autres comptes</h2></div></div>
+        <div id="unassigned-statistics"></div>
+      </section>
+      <p class="privacy-note">Les compteurs concernent la semaine affichée. Les prestations retirées sont exclues des statistiques.</p>
+    </main>
+    <footer><span>Harmony Repair · Statistiques</span><span>Accès selon les permissions du garage</span></footer>
+  </body>
+</html>

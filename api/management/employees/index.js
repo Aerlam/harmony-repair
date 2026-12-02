@@ -13,6 +13,7 @@ export default async function handler(request, response) {
   if (request.query?.resource === "contracts") return handleContractCollection(request, response);
   if (request.query?.resource === "bulk") return (await import("../../../lib/server/employees-api.js")).handleEmployeeBulk(request, response);
   if (request.query?.resource === "usage") return (await import("../../../lib/server/contract-usage.js")).handleContractUsage(request, response);
+  if (request.query?.resource === "statistics") return (await import("../../../lib/server/statistics-api.js")).handleStatistics(request, response);
   if (request.query?.resource === "dashboard") {
     const actor = await requireSiteTab(request, response, "dashboard");
     if (!actor) return;
