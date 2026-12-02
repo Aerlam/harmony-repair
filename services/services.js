@@ -2,6 +2,7 @@ const SERVICE_LABELS = { repair: "Réparation", impound: "Fourrière", displacem
 const resultsElement = document.querySelector("#service-results");
 const notice = document.querySelector("#service-notice");
 const searchInput = document.querySelector("#service-search");
+const clearSearchButton = document.querySelector("#service-search-clear");
 const suggestionsElement = document.querySelector("#partner-suggestions");
 let lastResults = [];
 let matchingResults = [];
@@ -122,7 +123,7 @@ function selectSuggestion(index) {
   const result = matchingResults[index];
   if (!result) return;
   selectedContractId = result.id;
-  searchInput.value = result.name;
+  clearSearchButton.hidden = !searchInput.value;
   closeSuggestions();
   renderResults([result]);
   showNotice("");
@@ -189,6 +190,7 @@ document.querySelector("#service-search-form").addEventListener("submit", (event
 });
 searchInput.addEventListener("input", () => {
   selectedContractId = "";
+  clearSearchButton.hidden = !searchInput.value;
   lastResults = [];
   lastResultsSignature = "";
   lastSuggestionSignature = "";
@@ -198,6 +200,19 @@ searchInput.addEventListener("input", () => {
     : '<div class="empty-row">Saisis au moins deux caractères pour rechercher un partenaire.</div>';
   clearTimeout(searchTimer);
   searchTimer = window.setTimeout(() => searchPartners(), 250);
+});
+clearSearchButton.addEventListener("click", () => {
+  searchInput.value = "";
+  selectedContractId = "";
+  lastResults = [];
+  lastResultsSignature = "";
+  lastSuggestionSignature = "";
+  clearSearchButton.hidden = true;
+  closeSuggestions();
+  renderResults([]);
+  resultsElement.innerHTML = '<div class="empty-row">Saisis au moins deux caractères pour rechercher un partenaire.</div>';
+  showNotice("");
+  searchInput.focus();
 });
 searchInput.addEventListener("keydown", (event) => {
   if (event.key === "ArrowDown") { event.preventDefault(); moveSuggestionHighlight(1); }
