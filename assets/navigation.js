@@ -5,6 +5,7 @@ const SITE_TABS = [
   { key: "services", label: "Partenaires", href: "/services/" },
   { key: "directors", label: "Accès", href: "/directors/" },
 ];
+let lastAccessSignature = "";
 
 async function loadSiteAccess() {
   const navs = [...document.querySelectorAll("[data-site-navigation]")];
@@ -27,38 +28,44 @@ async function loadSiteAccess() {
       return null;
     }
     if (response.status === 403) {
-      for (const nav of navs) nav.textContent = "Accès employé requis";
+      for (const nav of navs) if (nav.textContent !== "Accès employé requis") nav.textContent = "Accès employé requis";
       return { unavailable: true, tabs: [] };
     }
     if (!response.ok) throw new Error("site_access_unavailable");
     const access = await response.json();
     const allowedTabs = new Set(access.tabs || []);
     const visibleTabs = SITE_TABS.filter((tab) => allowedTabs.has(tab.key));
-    for (const nav of navs) {
-      nav.replaceChildren(...visibleTabs.map(({ label, href }) => {
-        const link = document.createElement("a");
-        link.href = href;
-        link.textContent = label;
-        const currentPath = location.pathname.replace(/\/+$/, "") || "/";
-        if (currentPath === href.replace(/\/+$/, "") || currentPath === "/" && href === "/management/") {
-          link.classList.add("active");
-          link.setAttribute("aria-current", "page");
-        }
-        return link;
-      }));
+    const signature = JSON.stringify({ user: access.user?.id || "", role: access.role || "", kind: access.kind || "", tabs: [...allowedTabs].sort() });
+    if (signature !== lastAccessSignature) {
+      for (const nav of navs) {
+        nav.replaceChildren(...visibleTabs.map(({ label, href }) => {
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = label;
+          const currentPath = location.pathname.replace(/\/+$/, "") || "/";
+          if (currentPath === href.replace(/\/+$/, "") || currentPath === "/" && href === "/management/") {
+            link.classList.add("active");
+            link.setAttribute("aria-current", "page");
+          }
+          return link;
+        }));
+      }
+      lastAccessSignature = signature;
     }
     document.querySelectorAll("#director-name").forEach((element) => {
-      element.textContent = access.user?.name || access.role || "Connecté";
+      const name = access.user?.name || access.role || "Connecté";
+      if (element.textContent !== name) element.textContent = name;
     });
     document.querySelectorAll("#garage-employee-name").forEach((element) => {
-      element.textContent = access.user?.name || access.role || "Connecté";
+      const name = access.user?.name || access.role || "Connecté";
+      if (element.textContent !== name) element.textContent = name;
     });
     const currentPath = location.pathname.replace(/\/+$/, "") || "/";
     const currentTab = SITE_TABS.find((tab) => tab.href.replace(/\/+$/, "") === currentPath);
     if (currentTab && !allowedTabs.has(currentTab.key) && visibleTabs.length) location.replace(visibleTabs[0].href);
     return access;
   } catch {
-    for (const nav of navs) nav.textContent = "Accès momentanément indisponible";
+    for (const nav of navs) if (nav.textContent !== "Accès momentanément indisponible") nav.textContent = "Accès momentanément indisponible";
     // Let the page's own API request run so it can show a useful error instead
     // of leaving its loading placeholder on screen forever.
     return { unavailable: true, tabs: [] };
