@@ -9,6 +9,9 @@ let highlightedSuggestion = -1;
 let selectedContractId = "";
 let searchTimer;
 let searchSequence = 0;
+let lastSuggestionSignature = "";
+let lastResultsSignature = "";
+let refreshTimer;
 function safe(value) {
   const element = document.createElement("span");
   element.textContent = value || "";
@@ -47,6 +50,9 @@ async function api(url, options = {}) {
 }
 
 function renderResults(results) {
+  const signature = JSON.stringify(results);
+  if (signature === lastResultsSignature) return;
+  lastResultsSignature = signature;
   lastResults = results;
   if (!results.length) {
     resultsElement.innerHTML = '<div class="empty-row">Aucun contrat ou membre correspondant. Essaie un autre nom.</div>';
@@ -82,23 +88,34 @@ function closeSuggestions() {
   matchingResults = [];
 }
 
-function renderSuggestions(results) {
+function renderSuggestions(results, { open = true } = {}) {
   matchingResults = results;
-  highlightedSuggestion = -1;
-  searchInput.removeAttribute("aria-activedescendant");
-  if (!results.length) {
-    suggestionsElement.innerHTML = '<div class="partner-suggestion-empty">Aucun contrat ni membre correspondant.</div>';
-  } else {
-    suggestionsElement.innerHTML = results.map((result, index) => {
-      const members = Array.isArray(result.members) ? result.members : [];
-      const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
-      const serviceSummary = (result.services || []).map((service) => SERVICE_LABELS[service]).filter(Boolean).join(" · ");
-      const memberHint = matchedMembers.length ? '<span class="partner-suggestion-match">Membre : ' + matchedMembers.map((member) => safe(member.firstName + ' ' + member.lastName + ' · ID ' + member.employeeNumber)).join(", ") + '</span>' : '<span class="partner-suggestion-match">' + (members.length ? members.length + ' membre(s) inscrit(s)' : 'Aucune liste nominative') + '</span>';
-      return '<button id="partner-suggestion-' + index + '" class="partner-suggestion" type="button" role="option" aria-selected="false" data-index="' + index + '"><strong>' + safe(result.name) + '</strong><small>' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + (serviceSummary ? ' · ' + safe(serviceSummary) : '') + '</small>' + memberHint + '</button>';
-    }).join("");
+  const signature = JSON.stringify(results.map((result) => ({
+    id: result.id,
+    name: result.name,
+    category: result.category,
+    services: result.services,
+    members: result.members,
+    matchingMembers: result.matchingMembers,
+  })));
+  if (signature !== lastSuggestionSignature) {
+    highlightedSuggestion = -1;
+    searchInput.removeAttribute("aria-activedescendant");
+    if (!results.length) {
+      suggestionsElement.innerHTML = '<div class="partner-suggestion-empty">Aucun contrat ni membre correspondant.</div>';
+    } else {
+      suggestionsElement.innerHTML = results.map((result, index) => {
+        const members = Array.isArray(result.members) ? result.members : [];
+        const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
+        const serviceSummary = (result.services || []).map((service) => SERVICE_LABELS[service]).filter(Boolean).join(" · ");
+        const memberHint = matchedMembers.length ? '<span class="partner-suggestion-match">Membre : ' + matchedMembers.map((member) => safe(member.firstName + ' ' + member.lastName + ' · ID ' + member.employeeNumber)).join(", ") + '</span>' : '<span class="partner-suggestion-match">' + (members.length ? members.length + ' membre(s) inscrit(s)' : 'Aucune liste nominative') + '</span>';
+        return '<button id="partner-suggestion-' + index + '" class="partner-suggestion" type="button" role="option" aria-selected="false" data-index="' + index + '"><strong>' + safe(result.name) + '</strong><small>' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + (serviceSummary ? ' · ' + safe(serviceSummary) : '') + '</small>' + memberHint + '</button>';
+      }).join("");
+    }
+    lastSuggestionSignature = signature;
   }
-  suggestionsElement.hidden = false;
-  searchInput.setAttribute("aria-expanded", "true");
+  suggestionsElement.hidden = !open;
+  searchInput.setAttribute("aria-expanded", String(open));
 }
 
 function selectSuggestion(index) {
@@ -122,7 +139,7 @@ function moveSuggestionHighlight(direction) {
   searchInput.setAttribute("aria-activedescendant", "partner-suggestion-" + highlightedSuggestion);
 }
 
-async function searchPartners({ refreshSelected = false } = {}) {
+async function searchPartners({ refreshSelected = false, showSuggestions = true, background = false } = {}) {
   const query = searchInput.value.trim();
   const requestSequence = ++searchSequence;
   if (query.length < 2) {
@@ -132,20 +149,29 @@ async function searchPartners({ refreshSelected = false } = {}) {
     resultsElement.innerHTML = '<div class="empty-row">Saisis au moins deux caractères pour rechercher un partenaire.</div>';
     return;
   }
-  resultsElement.innerHTML = '<div class="empty-row">Sélectionne un partenaire dans les suggestions.</div>';
+  if (!background && !refreshSelected) resultsElement.innerHTML = '<div class="empty-row">Sélectionne un partenaire dans les suggestions.</div>';
   try {
     const data = await api("/api/management/employees?resource=usage&q=" + encodeURIComponent(query));
     if (requestSequence !== searchSequence || query !== searchInput.value.trim()) return;
-    document.querySelector("#garage-employee-name").textContent = data.employee.name || [data.employee.firstName, data.employee.lastName].filter(Boolean).join(" ") || "Compte connecté";
+    const displayName = data.employee.name || [data.employee.firstName, data.employee.lastName].filter(Boolean).join(" ") || "Compte connecté";
+    const accountName = document.querySelector("#garage-employee-name");
+    if (accountName.textContent !== displayName) accountName.textContent = displayName;
     document.querySelector("#usage-week").textContent = data.week;
-    renderSuggestions(data.results);
     if (refreshSelected && selectedContractId) {
       const selected = data.results.find((result) => result.id === selectedContractId);
       if (selected) {
+        const previous = lastResults.find((result) => result.id === selected.id);
+        if (previous?.preselectedMemberNumber && selected.members.some((member) => member.employeeNumber === previous.preselectedMemberNumber)) {
+          selected.preselectedMemberNumber = previous.preselectedMemberNumber;
+          selected.matchingMembers = previous.matchingMembers || [];
+        }
         closeSuggestions();
         renderResults([selected]);
+      } else {
+        selectedContractId = "";
+        renderResults([]);
       }
-    }
+    } else renderSuggestions(data.results, { open: showSuggestions });
     showNotice("");
   } catch (error) {
     if (requestSequence !== searchSequence) return;
@@ -163,6 +189,13 @@ document.querySelector("#service-search-form").addEventListener("submit", (event
 });
 searchInput.addEventListener("input", () => {
   selectedContractId = "";
+  lastResults = [];
+  lastResultsSignature = "";
+  lastSuggestionSignature = "";
+  closeSuggestions();
+  resultsElement.innerHTML = searchInput.value.trim().length >= 2
+    ? '<div class="empty-row">Recherche des contrats et des membres…</div>'
+    : '<div class="empty-row">Saisis au moins deux caractères pour rechercher un partenaire.</div>';
   clearTimeout(searchTimer);
   searchTimer = window.setTimeout(() => searchPartners(), 250);
 });
@@ -226,8 +259,10 @@ resultsElement.addEventListener("submit", async (event) => {
 });
 
 window.addEventListener("harmony:refresh", () => {
-  if (document.visibilityState !== "visible") return;
-  if (searchInput.value.trim().length >= 2) searchPartners({ refreshSelected: Boolean(selectedContractId) });
+  if (document.visibilityState !== "visible" || searchInput.value.trim().length < 2) return;
+  if (!selectedContractId && suggestionsElement.hidden) return;
+  clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(() => searchPartners({ refreshSelected: Boolean(selectedContractId), showSuggestions: !suggestionsElement.hidden, background: true }), 200);
 });
 
 Promise.resolve(window.siteAccessReady).then((access) => {
