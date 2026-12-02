@@ -19,6 +19,10 @@ function safe(value) {
   return element.innerHTML;
 }
 
+function normalizedSearch(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").trim();
+}
+
 function showNotice(message, isError = false) {
   notice.textContent = message;
   notice.classList.toggle("error", isError);
@@ -72,7 +76,7 @@ function renderResults(results) {
     const options = members.map((member) => '<option value="' + safe(member.employeeNumber) + '"' + (result.preselectedMemberNumber === member.employeeNumber ? ' selected' : '') + '>' + safe(member.lastName + ' ' + member.firstName + ' · ID ' + member.employeeNumber) + '</option>').join("");
     const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
     const matchNotice = matchedMembers.length ? '<p class="service-result-match">Membre trouvé : ' + matchedMembers.map((member) => '<strong>' + safe(member.firstName + ' ' + member.lastName) + ' · ID ' + safe(member.employeeNumber) + '</strong>').join(", ") + '</p>' : '';
-    const target = members.length ? '<details class="usage-target" open><summary>Membres du groupe (' + members.length + ')</summary><label>Membre concerné<select name="memberNumber" required><option value="">Choisir un membre</option>' + options + '</select></label></details>' : result.restricted ? '<p class="restricted-message">Ce contrat est limité à des membres précis. La direction doit ajouter leur liste avant d’enregistrer une prestation.</p>' : '<p class="restricted-message">Aucune liste de membres : les prestations seront comptées au nom du groupe.</p>';
+    const target = members.length ? '<details class="usage-target" open><summary>Membres du groupe (' + members.length + ')</summary><label class="usage-member-filter">Rechercher un membre<input class="member-search-filter" type="search" autocomplete="off" placeholder="Nom, prénom ou ID unique"></label><small class="member-search-feedback">' + members.length + ' membre(s) dans cette liste.</small><label>Membre concerné<select name="memberNumber" required><option value="">Choisir un membre</option>' + options + '</select></label></details>' : result.restricted ? '<p class="restricted-message">Ce contrat est limité à des membres précis. La direction doit ajouter leur liste avant d’enregistrer une prestation.</p>' : '<p class="restricted-message">Aucune liste de membres : les prestations seront comptées au nom du groupe.</p>';
     const canRecordUsage = members.length > 0 || !result.restricted;
     const actions = canRecordUsage ? services.map((service) => '<button class="button usage-add" type="button" data-service="' + service + '" data-result-index="' + index + '">+ ' + safe(SERVICE_LABELS[service]) + '</button>').join("") : '';
     const serviceEditor = '<details class="partner-service-manager"><summary>Ajouter / enlever des prestations</summary><form class="partner-service-form" data-id="' + safe(result.id) + '"><div>' + Object.entries(SERVICE_LABELS).map(([key, label]) => '<label><input type="checkbox" name="services" value="' + key + '"' + (services.includes(key) ? ' checked' : '') + '><span>' + safe(label) + '</span></label>').join("") + '</div><button class="file-button" type="submit">Enregistrer</button></form></details>';
@@ -254,6 +258,27 @@ resultsElement.addEventListener("click", async (event) => {
     await searchPartners({ refreshSelected: true });
   } catch (error) { showNotice(error.message, true); }
   finally { button.disabled = false; }
+});
+
+resultsElement.addEventListener("input", (event) => {
+  const filter = event.target.closest(".member-search-filter");
+  if (!filter) return;
+  const target = filter.closest(".usage-target");
+  const select = target.querySelector('[name="memberNumber"]');
+  const feedback = target.querySelector(".member-search-feedback");
+  const tokens = normalizedSearch(filter.value).split(/\s+/).filter(Boolean);
+  const options = [...select.options].slice(1);
+  let visibleCount = 0;
+  for (const option of options) {
+    const text = normalizedSearch(option.textContent);
+    const matches = tokens.every((token) => text.includes(token));
+    option.hidden = !matches;
+    if (matches) visibleCount += 1;
+  }
+  if (select.selectedOptions[0]?.hidden) select.value = "";
+  feedback.textContent = visibleCount
+    ? visibleCount + " membre(s) correspondant(s)."
+    : "Aucun membre trouvé. Vérifie l’orthographe ou efface le filtre.";
 });
 
 resultsElement.addEventListener("submit", async (event) => {
