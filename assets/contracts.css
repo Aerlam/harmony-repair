@@ -60,6 +60,8 @@
 .usage-target summary { color: #dce9ef; font-size: 11px; font-weight: 700; cursor: pointer; }
 .usage-target label { display: grid; gap: 6px; color: #a9c0cb; font-size: 10px; }
 .usage-target select { width: 100%; border: 1px solid #29414a; border-radius: 6px; padding: 10px; background: #080d13; color: var(--ink); font: 12px "DM Sans"; }
+.usage-member-filter input { width: 100%; border: 1px solid #29414a; border-radius: 6px; padding: 10px; background: #080d13; color: var(--ink); font: 12px "DM Sans"; outline-color: var(--cyan); }
+.member-search-feedback { color: #91a5ad; font-size: 10px; }
 .usage-history li { padding-right: 4px; }
 .usage-remove { display: block; margin-top: 4px; padding: 0; border: 0; background: transparent; color: #ff9a8f; font: 600 10px "DM Sans"; cursor: pointer; }
 .usage-remove:hover { color: #ffc0b8; text-decoration: underline; }
