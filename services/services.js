@@ -73,10 +73,14 @@ function renderResults(results) {
     ].join("");
     const invoicePrice = Number.isSafeInteger(result.invoicePrice) ? '<p class="service-invoice-price">Prix de la facture : <strong>' + result.invoicePrice.toLocaleString("fr-FR") + ' $</strong></p>' : '';
     const members = Array.isArray(result.members) ? result.members : [];
-    const options = members.map((member) => '<option value="' + safe(member.employeeNumber) + '"' + (result.preselectedMemberNumber === member.employeeNumber ? ' selected' : '') + '>' + safe(member.lastName + ' ' + member.firstName + ' · ID ' + member.employeeNumber) + '</option>').join("");
+    const options = members.map((member) => {
+      const memberId = member.id || member.employeeNumber;
+      const identity = member.lastName + ' ' + member.firstName + (member.employeeNumber ? ' · ID ' + member.employeeNumber : '');
+      return '<option value="' + safe(memberId) + '"' + (result.preselectedMemberId === memberId ? ' selected' : '') + '>' + safe(identity) + '</option>';
+    }).join("");
     const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
-    const matchNotice = matchedMembers.length ? '<p class="service-result-match">Membre trouvé : ' + matchedMembers.map((member) => '<strong>' + safe(member.firstName + ' ' + member.lastName) + ' · ID ' + safe(member.employeeNumber) + '</strong>').join(", ") + '</p>' : '';
-    const target = members.length ? '<details class="usage-target" open><summary>Membres du groupe (' + members.length + ')</summary><label class="usage-member-filter">Rechercher un membre<input class="member-search-filter" type="search" autocomplete="off" placeholder="Nom, prénom ou ID unique"></label><small class="member-search-feedback">' + members.length + ' membre(s) dans cette liste.</small><label>Membre concerné<select name="memberNumber" required><option value="">Choisir un membre</option>' + options + '</select></label></details>' : result.restricted ? '<p class="restricted-message">Ce contrat est limité à des membres précis. La direction doit ajouter leur liste avant d’enregistrer une prestation.</p>' : '<p class="restricted-message">Aucune liste de membres : les prestations seront comptées au nom du groupe.</p>';
+    const matchNotice = matchedMembers.length ? '<p class="service-result-match">Membre trouvé : ' + matchedMembers.map((member) => '<strong>' + safe(member.firstName + ' ' + member.lastName + (member.employeeNumber ? ' · ID ' + member.employeeNumber : '')) + '</strong>').join(", ") + '</p>' : '';
+    const target = members.length ? '<details class="usage-target" open><summary>Membres du groupe (' + members.length + ')</summary><label class="usage-member-filter">Rechercher un membre<input class="member-search-filter" type="search" autocomplete="off" placeholder="Nom, prénom ou ID unique"></label><small class="member-search-feedback">' + members.length + ' membre(s) dans cette liste.</small><label>Membre concerné<select name="memberId" required><option value="">Choisir un membre</option>' + options + '</select></label></details>' : result.restricted ? '<p class="restricted-message">Ce contrat est limité à des membres précis. La direction doit ajouter leur liste avant d’enregistrer une prestation.</p>' : '<p class="restricted-message">Aucune liste de membres : les prestations seront comptées au nom du groupe.</p>';
     const canRecordUsage = members.length > 0 || !result.restricted;
     const actions = canRecordUsage ? services.map((service) => '<button class="button usage-add" type="button" data-service="' + service + '" data-result-index="' + index + '">+ ' + safe(SERVICE_LABELS[service]) + '</button>').join("") : '';
     const serviceEditor = '<details class="partner-service-manager"><summary>Ajouter / enlever des prestations</summary><form class="partner-service-form" data-id="' + safe(result.id) + '"><div>' + Object.entries(SERVICE_LABELS).map(([key, label]) => '<label><input type="checkbox" name="services" value="' + key + '"' + (services.includes(key) ? ' checked' : '') + '><span>' + safe(label) + '</span></label>').join("") + '</div><button class="file-button" type="submit">Enregistrer</button></form></details>';
@@ -113,7 +117,7 @@ function renderSuggestions(results, { open = true } = {}) {
         const members = Array.isArray(result.members) ? result.members : [];
         const matchedMembers = Array.isArray(result.matchingMembers) ? result.matchingMembers : [];
         const serviceSummary = (result.services || []).map((service) => SERVICE_LABELS[service]).filter(Boolean).join(" · ");
-        const memberHint = matchedMembers.length ? '<span class="partner-suggestion-match">Membre : ' + matchedMembers.map((member) => safe(member.firstName + ' ' + member.lastName + ' · ID ' + member.employeeNumber)).join(", ") + '</span>' : '<span class="partner-suggestion-match">' + (members.length ? members.length + ' membre(s) inscrit(s)' : 'Aucune liste nominative') + '</span>';
+        const memberHint = matchedMembers.length ? '<span class="partner-suggestion-match">Membre : ' + matchedMembers.map((member) => safe(member.firstName + ' ' + member.lastName + (member.employeeNumber ? ' · ID ' + member.employeeNumber : ''))).join(", ") + '</span>' : '<span class="partner-suggestion-match">' + (members.length ? members.length + ' membre(s) inscrit(s)' : 'Aucune liste nominative') + '</span>';
         return '<button id="partner-suggestion-' + index + '" class="partner-suggestion" type="button" role="option" aria-selected="false" data-index="' + index + '"><strong>' + safe(result.name) + '</strong><small>' + safe(result.category === "entreprise" ? "Entreprise" : "Famille / Groupe") + (serviceSummary ? ' · ' + safe(serviceSummary) : '') + '</small>' + memberHint + '</button>';
       }).join("");
     }
@@ -166,8 +170,8 @@ async function searchPartners({ refreshSelected = false, showSuggestions = true,
       const selected = data.results.find((result) => result.id === selectedContractId);
       if (selected) {
         const previous = lastResults.find((result) => result.id === selected.id);
-        if (previous?.preselectedMemberNumber && selected.members.some((member) => member.employeeNumber === previous.preselectedMemberNumber)) {
-          selected.preselectedMemberNumber = previous.preselectedMemberNumber;
+        if (previous?.preselectedMemberId && selected.members.some((member) => (member.id || member.employeeNumber) === previous.preselectedMemberId)) {
+          selected.preselectedMemberId = previous.preselectedMemberId;
           selected.matchingMembers = previous.matchingMembers || [];
         }
         closeSuggestions();
@@ -248,13 +252,13 @@ resultsElement.addEventListener("click", async (event) => {
   const result = lastResults[Number(button.dataset.resultIndex)];
   if (!result) return;
   const card = button.closest(".service-result-card");
-  const memberNumber = card.querySelector('[name="memberNumber"]')?.value;
-  const member = memberNumber ? result.members.find((item) => item.employeeNumber === memberNumber) : null;
+  const memberId = card.querySelector('[name="memberId"]')?.value;
+  const member = memberId ? result.members.find((item) => (item.id || item.employeeNumber) === memberId) : null;
   if (result.members.length && !member) { showNotice("Choisis un membre dans la liste du partenaire.", true); return; }
   button.disabled = true;
   try {
-    await api("/api/management/employees?resource=usage", { method: "POST", body: JSON.stringify({ contractId: result.id, service: button.dataset.service, memberNumber: memberNumber || "" }) });
-    showNotice(SERVICE_LABELS[button.dataset.service] + " enregistrée pour " + (member ? member.firstName + " " + member.lastName + " (ID " + member.employeeNumber + ")" : result.name) + ".");
+    await api("/api/management/employees?resource=usage", { method: "POST", body: JSON.stringify({ contractId: result.id, service: button.dataset.service, memberId: memberId || "" }) });
+    showNotice(SERVICE_LABELS[button.dataset.service] + " enregistrée pour " + (member ? member.firstName + " " + member.lastName + (member.employeeNumber ? " (ID " + member.employeeNumber + ")" : "") : result.name) + ".");
     await searchPartners({ refreshSelected: true });
   } catch (error) { showNotice(error.message, true); }
   finally { button.disabled = false; }
@@ -264,7 +268,7 @@ resultsElement.addEventListener("input", (event) => {
   const filter = event.target.closest(".member-search-filter");
   if (!filter) return;
   const target = filter.closest(".usage-target");
-  const select = target.querySelector('[name="memberNumber"]');
+  const select = target.querySelector('[name="memberId"]');
   const feedback = target.querySelector(".member-search-feedback");
   const tokens = normalizedSearch(filter.value).split(/\s+/).filter(Boolean);
   const options = [...select.options].slice(1);

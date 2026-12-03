@@ -40,17 +40,17 @@
       <label>Note complémentaire — usage futur<textarea name="vehicleTypesComment" maxlength="2000" rows="3" placeholder="Champ réservé à un autre usage à définir."></textarea></label>
     </div>
     <section class="contract-roster">
-      <div class="contract-roster-heading"><div><strong>Membres du partenaire</strong><small>Facultatif : tu peux enregistrer le contrat sans liste et ajouter les membres plus tard. Les noms et ID servent à la recherche des prestations.</small></div><button id="contract-add-member" class="file-button" type="button">＋ Ajouter un membre</button></div>
+      <div class="contract-roster-heading"><div><strong>Membres du partenaire</strong><small>Facultatif : tu peux enregistrer le contrat sans liste et ajouter les membres plus tard. Le nom et le prénom suffisent ; l’ID unique reste facultatif.</small></div><button id="contract-add-member" class="file-button" type="button">＋ Ajouter un membre</button></div>
       <div id="contract-members-list" class="contract-members-list"></div>
       <p class="contract-roster-empty" id="contract-members-empty">Aucun membre enregistré. Les prestations ne pourront pas être attribuées à un membre avant d’ajouter la liste.</p>
       <details id="contract-roster-import" class="contract-roster-import">
         <summary>Ajouter une liste de membres</summary>
-        <label for="contract-members-screens">Importer une ou plusieurs captures d’écran (ID unique et nom)</label>
+        <label for="contract-members-screens">Importer une ou plusieurs captures (carte d’identité ou liste de membres)</label>
         <input id="contract-members-screens" type="file" accept="image/png,image/jpeg,image/webp" multiple>
         <div class="contract-roster-import-actions"><small>Ajout facultatif. Les images sont lues dans ton navigateur et ne sont pas envoyées au serveur. Vérifie les lignes reconnues avant d’enregistrer.</small><button id="contract-read-screens" class="file-button" type="button">Lire les captures</button></div>
         <details id="contract-roster-paste" class="contract-roster-paste">
           <summary>Ou coller une liste de membres</summary>
-          <label for="contract-members-paste">Colle une ligne par membre : Nom, Prénom, ID unique</label>
+          <label for="contract-members-paste">Colle une ligne par membre : Nom, Prénom, ID unique facultatif</label>
           <textarea id="contract-members-paste" rows="5" placeholder="Tannous&#9;Elie&#9;156560&#10;Walker&#9;Jake&#9;HR-024"></textarea>
           <div class="contract-roster-import-actions"><small>Les colonnes d’un tableur, les points-virgules et les virgules sont acceptés.</small><button id="contract-import-members" class="file-button" type="button">Ajouter la liste collée</button></div>
         </details>

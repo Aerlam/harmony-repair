@@ -66,7 +66,7 @@ function renderContracts() {
     const weeklyUsage = contract.weeklyUsage || { counts: {} };
     const weeklyCounts = Object.entries(CONTRACT_SERVICES).map(([key, label]) => '<span>' + safe(label) + ' <strong>' + Number(weeklyUsage.counts?.[key] || 0) + '</strong></span>').join("");
     const memberCount = Array.isArray(contract.members) ? contract.members.length : 0;
-    const members = memberCount ? '<details class="contract-member-summary"><summary>Membres enregistrés (' + memberCount + ')</summary><ul>' + contract.members.map((member) => '<li>' + safe(member.firstName + ' ' + member.lastName) + ' <small>ID ' + safe(member.employeeNumber) + '</small></li>').join("") + '</ul></details>' : '<small class="contract-no-members">Aucune liste de membres enregistrée</small>';
+    const members = memberCount ? '<details class="contract-member-summary"><summary>Membres enregistrés (' + memberCount + ')</summary><ul>' + contract.members.map((member) => '<li>' + safe(member.firstName + ' ' + member.lastName) + (member.employeeNumber ? ' <small>ID ' + safe(member.employeeNumber) + '</small>' : '') + '</li>').join("") + '</ul></details>' : '<small class="contract-no-members">Aucune liste de membres enregistrée</small>';
     const usageMembers = Array.isArray(weeklyUsage.members) && weeklyUsage.members.length ? '<details class="contract-member-summary"><summary>Détail des prestations par membre</summary><ul>' + weeklyUsage.members.map((member) => '<li>' + safe([member.firstName, member.lastName].filter(Boolean).join(" ") || member.employeeNumber || "Membre") + (member.employeeNumber ? ' <small>ID ' + safe(member.employeeNumber) + '</small>' : '') + ' — Réparation ' + Number(member.counts.repair || 0) + ', fourrière ' + Number(member.counts.impound || 0) + ', dépannage ' + Number(member.counts.displacement || 0) + '</li>').join("") + '</ul></details>' : '';
     return '<article class="contract-card"><div class="contract-card-main"><div class="contract-kind">' + safe(CONTRACT_CATEGORIES[contract.category] || "Partenaire") + '</div><h3>' + safe(contract.name) + '</h3><div class="contract-meta"><span>Facture : ' + invoicePrice.toLocaleString("fr-FR") + ' $</span></div>' + notes + '<div class="contract-services">' + services + '</div>' + serviceManager + '<div class="weekly-contract-usage"><small>Prestations cette semaine (' + safe(contractsWeek || "") + ')</small><div>' + weeklyCounts + '</div></div>' + members + usageMembers + file + '<small class="contract-date">Mis à jour le ' + (date ? new Date(date).toLocaleDateString("fr-FR") : "—") + '</small></div><div class="contract-actions"><button class="edit-link" type="button" data-action="edit-contract" data-id="' + safe(contract.id) + '">Modifier</button><button class="remove-link" type="button" data-action="delete-contract" data-id="' + safe(contract.id) + '">Supprimer</button></div></article>';
   }).join("") : '<div class="empty-row">Aucun contrat enregistré. Ajoute le premier groupe ci-dessus.</div>';
@@ -141,6 +141,7 @@ document.querySelector("#contract-form")?.addEventListener("submit", async (even
   payload.vehicleTypesComment = payload.vehicleTypesComment.trim();
   if (!payload.services.length) { tell("Coche au moins une prestation autorisée.", true); return; }
   payload.members = [...document.querySelectorAll(".contract-member-row")].map((row) => ({
+    id: row.querySelector('[name="memberInternalId"]').value,
     firstName: row.querySelector('[name="memberFirstName"]').value.trim(),
     lastName: row.querySelector('[name="memberLastName"]').value.trim(),
     employeeNumber: row.querySelector('[name="memberEmployeeNumber"]').value.trim(),
@@ -197,7 +198,8 @@ function updateContractMemberEmptyState() {
 function addContractMemberRow(member = {}) {
   const row = document.createElement("div");
   row.className = "contract-member-row";
-  row.innerHTML = '<label>Prénom<input name="memberFirstName" maxlength="60" autocomplete="given-name" required></label><label>Nom<input name="memberLastName" maxlength="60" autocomplete="family-name" required></label><label>ID unique<input name="memberEmployeeNumber" maxlength="24" pattern="[A-Za-zÀ-ž0-9_-]{2,24}" placeholder="Ex. HR-024" required></label><button class="icon-button" type="button" data-action="remove-contract-member" aria-label="Retirer ce membre">×</button>';
+  row.innerHTML = '<input type="hidden" name="memberInternalId"><label>Prénom<input name="memberFirstName" maxlength="60" autocomplete="given-name" required></label><label>Nom<input name="memberLastName" maxlength="60" autocomplete="family-name" required></label><label>ID unique (facultatif)<input name="memberEmployeeNumber" maxlength="24" pattern="[A-Za-zÀ-ž0-9_-]{2,24}" placeholder="Ex. HR-024"></label><button class="icon-button" type="button" data-action="remove-contract-member" aria-label="Retirer ce membre">×</button>';
+  row.querySelector('[name="memberInternalId"]').value = member.id || crypto.randomUUID();
   row.querySelector('[name="memberFirstName"]').value = member.firstName || "";
   row.querySelector('[name="memberLastName"]').value = member.lastName || "";
   row.querySelector('[name="memberEmployeeNumber"]').value = member.employeeNumber || "";

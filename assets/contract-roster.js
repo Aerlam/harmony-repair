@@ -51,24 +51,25 @@
     if (!lines.length) throw new Error("Colle au moins une ligne de membre.");
     const rows = lines.map(splitLine);
     const first = rows[0].map(normalizeHeader);
-    if (first.some((cell) => cell.includes("idunique")) && first.some((cell) => cell === "nom") && first.some((cell) => cell.includes("prenom"))) rows.shift();
+    if (first.some((cell) => cell === "nom") && first.some((cell) => cell.includes("prenom"))) rows.shift();
     if (!rows.length) throw new Error("Aucune ligne de membre après l’en-tête.");
     return rows.map((cells, index) => {
-      if (cells.length !== 3) throw new Error("Ligne " + (index + 1) + " : utilise les colonnes Nom, Prénom et ID unique.");
-      return { firstName: cells[1], lastName: cells[0], employeeNumber: cells[2] };
+      if (cells.length < 2 || cells.length > 3) throw new Error("Ligne " + (index + 1) + " : utilise Nom, Prénom et, si tu l’as, l’ID unique.");
+      return { firstName: cells[1], lastName: cells[0], employeeNumber: cells[2] || "" };
     });
   }
 
   function validateRows(rows) {
     if (!rows.length) throw new Error("Aucun membre reconnu. Vérifie le format de la liste ou la netteté des captures.");
-    const existing = new Set([...list.querySelectorAll('[name="memberEmployeeNumber"]')].map((input) => input.value.trim().toLocaleLowerCase("fr")));
+    const existing = new Set([...list.querySelectorAll('[name="memberEmployeeNumber"]')].map((input) => input.value.trim().toLocaleLowerCase("fr")).filter(Boolean));
     const pasted = new Set();
     const available = MAX_MEMBERS - list.querySelectorAll(".contract-member-row").length;
     if (rows.length > available) throw new Error("La liste dépasse le maximum de " + MAX_MEMBERS + " membres par contrat.");
     for (const row of rows) {
-      if (!row.firstName || row.firstName.length > 60 || !row.lastName || row.lastName.length > 60 || !ID_PATTERN.test(row.employeeNumber)) {
-        throw new Error("Un nom ou un ID unique est invalide. Vérifie les lignes reconnues avant de les ajouter.");
+      if (!row.firstName || row.firstName.length > 60 || !row.lastName || row.lastName.length > 60 || (row.employeeNumber && !ID_PATTERN.test(row.employeeNumber))) {
+        throw new Error("Un nom ou un ID unique renseigné est invalide. Vérifie les lignes reconnues avant de les ajouter.");
       }
+      if (!row.employeeNumber) continue;
       const id = row.employeeNumber.toLocaleLowerCase("fr");
       if (existing.has(id) || pasted.has(id)) throw new Error("L’ID unique « " + row.employeeNumber + " » apparaît plusieurs fois. Retire le doublon avant d’ajouter la liste.");
       pasted.add(id);
@@ -80,6 +81,11 @@
     for (const member of rows) {
       const row = document.createElement("div");
       row.className = "contract-member-row";
+      const internalId = document.createElement("input");
+      internalId.type = "hidden";
+      internalId.name = "memberInternalId";
+      internalId.value = member.id || crypto.randomUUID();
+      row.append(internalId);
       const fields = [
         ["Prénom", "memberFirstName", member.firstName, "given-name"],
         ["Nom", "memberLastName", member.lastName, "family-name"],
@@ -91,7 +97,7 @@
         const input = document.createElement("input");
         input.name = name;
         input.maxLength = name === "memberEmployeeNumber" ? 24 : 60;
-        input.required = true;
+        input.required = name !== "memberEmployeeNumber";
         input.autocomplete = autocomplete;
         if (name === "memberEmployeeNumber") {
           input.pattern = "[A-Za-zÀ-ž0-9_-]{2,24}";
@@ -142,14 +148,38 @@
       const line = group.words.sort((a, b) => a.left - b.left).map((word) => word.text).join(" ").trim();
       if (!line || /\b(?:ID\s+)?UNIQUE\b/i.test(line) || /\bNOM\b/i.test(line) && !/\d/.test(line)) continue;
       const idWord = group.words.find((word) => /^[\dOoIl|]{2,24}$/.test(word.text));
-      if (!idWord) continue;
-      const employeeNumber = idWord.text.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1");
+      const employeeNumber = idWord ? idWord.text.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1") : "";
       const fullName = group.words.filter((word) => word !== idWord).sort((a, b) => a.left - b.left).map((word) => word.text).join(" ").replace(/\s+/g, " ").trim();
       const parts = fullName.split(" ").filter(Boolean);
       if (parts.length < 2) continue;
       rows.push({ firstName: parts.shift(), lastName: parts.join(" "), employeeNumber });
     }
     return rows;
+  }
+
+  function rowsFromIdentityCard(text) {
+    const lines = String(text || "").split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("en");
+    const ignored = /\b(?:united states|san andreas|carte d.?identite|sex|female|male|date of birth|birth|naissance|expire|expiry|given name|prenom|surname|nom|chip|signature)\b/i;
+    function extract(labels) {
+      for (let index = 0; index < lines.length; index += 1) {
+        const normalized = normalize(lines[index]);
+        const label = labels.find((item) => normalized.includes(item));
+        if (!label) continue;
+        const labelPattern = labels.some((item) => ["given name", "first name", "prenom"].includes(item))
+          ? /^(?:(?:pr[eé]nom\s*\/\s*given\s*name)|given\s*name|first\s*name|pr[eé]nom)\s*[:\-]?\s*/i
+          : /^(?:(?:nom\s*\/\s*surname)|surname|nom)\s*[:\-]?\s*/i;
+        const sameLine = lines[index].replace(labelPattern, "").split(/\b(?:sexe|sex|naissance|birth|date|expire|expiry)\b/i)[0].replace(/[\/:|_-]+/g, " ").trim();
+        if (sameLine && !ignored.test(sameLine)) return sameLine;
+        for (let next = index + 1; next < Math.min(lines.length, index + 4); next += 1) {
+          if (!ignored.test(lines[next]) && /[\p{L}]{2,}/u.test(lines[next])) return lines[next].replace(/[^\p{L} '\-]/gu, "").trim();
+        }
+      }
+      return "";
+    }
+    const lastName = extract(["nom / surname", "nom/surname", "surname", "nom"]);
+    const firstName = extract(["given name", "prenom", "first name"]);
+    return firstName && lastName ? [{ firstName, lastName, employeeNumber: "" }] : [];
   }
 
   screenButton.addEventListener("click", async () => {
@@ -166,7 +196,7 @@
     const rows = [];
     try {
       showNotice("Préparation de la lecture des captures…");
-      worker = await window.Tesseract.createWorker("eng", 1, {
+      worker = await window.Tesseract.createWorker("eng+fra", 1, {
         workerPath: OCR_WORKER,
         corePath: OCR_CORE,
         langPath: OCR_LANG,
@@ -179,11 +209,12 @@
       for (let index = 0; index < files.length; index += 1) {
         showNotice("Lecture de la capture " + (index + 1) + " sur " + files.length + "…");
         const result = await worker.recognize(files[index], {}, { tsv: true });
-        rows.push(...rowsFromTsv(result.data.tsv || ""));
+        const identityRows = rowsFromIdentityCard(result.data.text || "");
+        rows.push(...(identityRows.length ? identityRows : rowsFromTsv(result.data.tsv || "")));
       }
       addRows(rows);
       screenInput.value = "";
-      showNotice(rows.length + " membre(s) reconnu(s). Vérifie les noms et ID avant d’enregistrer le contrat.", "success");
+      showNotice(rows.length + " membre(s) reconnu(s). Vérifie les noms et les ID renseignés avant d’enregistrer le contrat.", "success");
     } catch (error) { showNotice(error.message || "La lecture des captures a échoué. Tu peux coller la liste manuellement.", "error"); }
     finally {
       if (worker) await worker.terminate().catch(() => {});
