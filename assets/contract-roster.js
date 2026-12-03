@@ -6,12 +6,16 @@
   const notice = document.querySelector("#contract-roster-import-notice");
   const pasteButton = document.querySelector("#contract-import-members");
   const screenButton = document.querySelector("#contract-read-screens");
-  if (!list || !emptyState || !pasteInput || !screenInput || !notice || !pasteButton || !screenButton) return;
+  const imagePasteArea = document.querySelector("#contract-image-paste");
+  const pastedImageList = document.querySelector("#contract-pasted-image-list");
+  const clearPastedImagesButton = document.querySelector("#contract-clear-pasted-images");
+  if (!list || !emptyState || !pasteInput || !screenInput || !notice || !pasteButton || !screenButton || !imagePasteArea || !pastedImageList || !clearPastedImagesButton) return;
 
   const ID_PATTERN = /^[\p{L}\p{N}_-]{2,24}$/u;
   const MAX_MEMBERS = 5000;
   const MAX_SCREENSHOTS = 10;
   const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+  let pastedImages = [];
   const OCR_WORKER = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js";
   const OCR_CORE = "https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0";
   const OCR_LANG = "https://tessdata.projectnaptha.com/4.0.0";
@@ -20,6 +24,46 @@
     notice.textContent = message;
     notice.className = "contract-roster-import-notice" + (kind ? " " + kind : "");
   }
+
+  function renderPastedImages() {
+    pastedImageList.replaceChildren();
+    pastedImages.forEach((file, index) => {
+      const item = document.createElement("li");
+      item.textContent = (file.name || "Image collée " + (index + 1)) + " · " + (file.size / 1024).toFixed(0) + " Ko";
+      pastedImageList.append(item);
+    });
+    clearPastedImagesButton.hidden = pastedImages.length === 0;
+    imagePasteArea.dataset.count = String(pastedImages.length);
+  }
+
+  imagePasteArea.addEventListener("paste", (event) => {
+    const clipboardItems = [...(event.clipboardData?.items || [])];
+    const images = clipboardItems.filter((item) => item.kind === "file" && item.type.startsWith("image/")).map((item) => item.getAsFile()).filter(Boolean);
+    if (!images.length) {
+      event.preventDefault();
+      showNotice("Le presse-papiers ne contient pas d’image. Copie une capture puis colle-la dans cette zone.", "error");
+      return;
+    }
+    event.preventDefault();
+    const invalid = images.find((file) => !["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > MAX_IMAGE_BYTES);
+    if (invalid) {
+      showNotice("Chaque image collée doit être en PNG, JPG ou WebP et faire au maximum 4 Mo.", "error");
+      return;
+    }
+    if (screenInput.files.length + pastedImages.length + images.length > MAX_SCREENSHOTS) {
+      showNotice("Tu peux importer au maximum " + MAX_SCREENSHOTS + " images à la fois.", "error");
+      return;
+    }
+    pastedImages.push(...images);
+    renderPastedImages();
+    showNotice(images.length + " image(s) ajoutée(s) au collage. Tu peux en coller d’autres avant de lancer la lecture.", "success");
+  });
+
+  clearPastedImagesButton.addEventListener("click", () => {
+    pastedImages = [];
+    renderPastedImages();
+    showNotice("Images collées effacées.");
+  });
 
   function cleanCell(value) {
     return value.trim().replace(/^"(.*)"$/, "$1").replace(/""/g, '"').trim();
@@ -183,7 +227,7 @@
   }
 
   screenButton.addEventListener("click", async () => {
-    const files = [...(screenInput.files || [])];
+    const files = [...(screenInput.files || []), ...pastedImages];
     if (!files.length) { showNotice("Sélectionne au moins une capture d’écran.", "error"); return; }
     if (files.length > MAX_SCREENSHOTS) { showNotice("Sélectionne au maximum " + MAX_SCREENSHOTS + " captures à la fois.", "error"); return; }
     const invalid = files.find((file) => !["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > MAX_IMAGE_BYTES);
@@ -214,6 +258,8 @@
       }
       addRows(rows);
       screenInput.value = "";
+      pastedImages = [];
+      renderPastedImages();
       showNotice(rows.length + " membre(s) reconnu(s). Vérifie les noms et les ID renseignés avant d’enregistrer le contrat.", "success");
     } catch (error) { showNotice(error.message || "La lecture des captures a échoué. Tu peux coller la liste manuellement.", "error"); }
     finally {
