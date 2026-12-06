@@ -129,7 +129,7 @@ saveButton.addEventListener("click", async () => {
   toggles.forEach((input) => { input.disabled = true; });
   saveButton.disabled = true;
   try {
-    const data = await api("/api/management/permissions", {
+    const data = await api("/api/management/employees?resource=permissions", {
       method: "PUT",
       body: JSON.stringify({ permissions }),
     });
@@ -154,7 +154,7 @@ async function loadPermissions() {
     return;
   }
   document.querySelector("#permission-user-name").textContent = access.user?.name || "Direction";
-  const data = await api("/api/management/permissions");
+  const data = await api("/api/management/employees?resource=permissions");
   roles = data.roles;
   tabs = data.tabs;
   permissions = data.permissions;
