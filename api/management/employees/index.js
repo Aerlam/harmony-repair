@@ -1,5 +1,7 @@
 import { requireSiteTab } from "../../../lib/server/site-access.js";
-import { requireDirector } from "../../../lib/server/director.js";
+import { requireSitePermission } from "../../../lib/server/permission-guard.js";
+import { getActorPermissions } from "../../../lib/server/site-access.js";
+import { projectEmployee } from "../../../lib/server/access-projection.js";
 import { isSameOrigin, json, methodNotAllowed } from "../../../lib/server/http.js";
 import { isValidDiscordId, isValidGarageRole, listEmployees, newEmployee, saveEmployee } from "../../../lib/server/employees.js";
 import { handleContractCollection } from "../../../lib/server/contracts-api.js";
@@ -13,6 +15,7 @@ export default async function handler(request, response) {
   if (request.query?.resource === "contracts") return handleContractCollection(request, response);
   if (request.query?.resource === "bulk") return (await import("../../../lib/server/employees-api.js")).handleEmployeeBulk(request, response);
   if (request.query?.resource === "usage") return (await import("../../../lib/server/contract-usage.js")).handleContractUsage(request, response);
+  if (request.query?.resource === "statistics") return (await import("../../../lib/server/statistics-api.js")).handleStatistics(request, response);
   if (request.query?.resource === "dashboard") {
     const actor = await requireSiteTab(request, response, "dashboard");
     if (!actor) return;
@@ -40,12 +43,15 @@ export default async function handler(request, response) {
     } catch { return json(response, 503, { error: "storage_unavailable" }); }
   }
   if (!["GET", "POST"].includes(request.method)) return methodNotAllowed(response, ["GET", "POST"]);
-  const actor = request.method === "GET"
-    ? await requireSiteTab(request, response, "employees")
-    : await requireDirector(request, response);
+  const actor = await requireSitePermission(request, response, "employees", request.method === "GET" ? "view" : "create");
   if (!actor) return;
   if (request.method === "GET") {
-    try { return json(response, 200, { employees: await listEmployees(), role: actor.role, name: actor.name, kind: actor.kind || (actor.role === "admin" ? "admin" : "director") }); }
+    try {
+      const permissions = await getActorPermissions(actor);
+      const canViewDocuments = actor.kind !== "employee" || permissions?.employees?.viewDocuments === true;
+      const employees = (await listEmployees()).map((employee) => projectEmployee(employee, canViewDocuments));
+      return json(response, 200, { employees, role: actor.garageRole || actor.role, name: actor.name, kind: actor.kind || (actor.role === "admin" ? "admin" : "director") });
+    }
     catch { return json(response, 503, { error: "storage_unavailable" }); }
   }
   if (!isSameOrigin(request)) return json(response, 403, { error: "invalid_origin" });
@@ -55,6 +61,7 @@ export default async function handler(request, response) {
   if (first.length < 1 || first.length > 60 || last.length < 1 || last.length > 60 || !/^[\p{L}\p{N}_-]{2,24}$/u.test(number) || (discord && !isValidDiscordId(discord)) || !isValidGarageRole(role)) {
     return json(response, 400, { error: "invalid_employee" });
   }
+  if (actor.kind === "employee" && role !== "Mécano" && !await requireSitePermission(request, response, "employees", "manageRoles")) return;
   try {
     const employees = await listEmployees();
     if (employees.some((employee) => employee.employeeNumber.toLowerCase() === number.toLowerCase())) {

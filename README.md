@@ -13,6 +13,8 @@ Portail de direction pour le garage Harmony Repair, sur serveur GTA V RP. Le tab
 ├── employees/                      Registre des employés
 ├── contracts/                      Contrats partenaires et recherche de prestations
 ├── services/                       Déclaration des prestations utilisées
+├── statistics/                     Statistiques par contrat et mécanicien
+├── permissions/                    Permissions par grade et par action
 ├── directors/                      Gestion des accès administrateurs
 ├── api/
 │   ├── auth/                       Début/retour de session Discord
@@ -32,12 +34,13 @@ Les variables Production attendues dans Vercel :
 - AUTH_DISCORD_SECRET : secret OAuth Discord
 - AUTH_SECRET : secret aléatoire d’au moins 32 caractères
 - HARMONY_ADMIN_IDS : identifiant Discord de l’admin principal, séparés par des virgules en cas de plusieurs admins principaux
+- HARMONY_OWNER_ID : identifiant Discord de l’owner du site (facultatif, l’identifiant confirmé du propriétaire sert de valeur de démarrage)
 
 L’admin principal peut ensuite ajouter les autres comptes via /directors/. Les documents, contrats et listes d’accès sont stockés dans le Blob privé harmony-rp-private-documents. Vercel fournit BLOB_READ_WRITE_TOKEN lorsque le magasin est connecté au projet.
 
 ## Rôles et permissions
 
-Un employé dont la fiche contient son identifiant Discord peut se connecter avec Discord sans être ajouté une deuxième fois dans la liste des directeurs. Ses onglets et droits API de consultation sont déterminés par son rôle dans le garage. L’admin principal configure la matrice depuis l’onglet Accès; les changements sont stockés dans le Blob privé. Par défaut, les rôles Patron, Co-patron, DRH, RH et Chef d’atelier ont accès au tableau de bord, aux employés, aux contrats et aux partenaires. Mécano confirmé, Mécano, Apprenti, Stagiaire et Apprenti CP ont accès à Partenaires. La modification des fiches, des contrats et des documents reste réservée à la direction; la saisie des prestations est ouverte aux employés autorisés. L’onglet Accès est réservé à l’admin principal.
+Un employé dont la fiche contient son identifiant Discord peut se connecter avec Discord sans être ajouté une deuxième fois dans la liste des directeurs. Ses droits de consultation et d’action sont déterminés par son grade dans le garage. L’owner, le Patron et la Co-patronne peuvent régler les accès depuis l’onglet Permissions; les API appliquent ces règles côté serveur à chaque lecture ou modification. Les permissions sont enregistrées dans le Blob privé. L’onglet Permissions est réservé à ces trois profils et l’onglet Accès reste réservé aux admins principaux configurés dans Vercel.
 
 ## Accès et documents
 

@@ -14,6 +14,13 @@ let editingContractId = null;
 let pendingContractPdfData = "";
 let contractFormDirty = false;
 function tell(message, error = false) { notice.textContent = message; notice.classList.toggle("error", error); notice.hidden = !message; }
+function roleAllows(tab, action) { return currentKind !== "employee" || window.siteAccess?.permissions?.[tab]?.[action] === true; }
+function constrainRoleSelect(select, currentValue = "Mécano") {
+  if (!select) return;
+  const canManageRoles = roleAllows("employees", "manageRoles");
+  if (!canManageRoles && currentValue) select.value = currentValue;
+  for (const option of select.options) option.disabled = !canManageRoles && option.value !== select.value;
+}
 async function api(url, options = {}) {
   const response = await fetch(url, { credentials: "same-origin", cache: "no-store", ...options, headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) } });
   if (response.status === 401) { window.location.assign("/login/?next=" + encodeURIComponent(location.pathname)); throw new Error("Connexion Discord requise."); }
@@ -22,7 +29,7 @@ async function api(url, options = {}) {
   const batchErrors = { invalid_employee_batch: "Vérifie les lignes : Nom, Prénom et ID unique, puis choisis un rôle pour le lot.", employee_number_duplicate_in_batch: "Un ID unique apparaît plusieurs fois dans le copier-coller.", employee_number_exists: "Un des ID uniques du lot est déjà utilisé.", bulk_creation_failed: "L’ajout du lot a échoué. Recharge la liste avant de réessayer." };
   if (!response.ok && batchErrors[data.error]) throw new Error(batchErrors[data.error]);
   if (!response.ok && data.error === "contract_file_upload_failed") throw new Error("La fiche est enregistrée, mais le PDF n’a pas pu être stocké. Réessaie l’ajout du fichier.");
-  if (!response.ok) throw new Error(({ invalid_employee: "Vérifie les informations saisies, notamment l’ID Discord et le rôle.", employee_number_exists: "Cet ID unique est déjà utilisé.", employee_discord_id_exists: "Cet ID Discord est déjà associé à un autre employé.", invalid_role_permissions: "Chaque rôle doit conserver au moins un onglet accessible.", invalid_contract: "Vérifie le nom, le prix de la facture et coche au moins une prestation autorisée.", contract_exists: "Un partenaire porte déjà ce nom.", invalid_contract_file: "Le fichier du contrat est invalide.", unsupported_contract_file: "Le fichier doit être un PDF valide.", contract_file_too_large: "Le PDF dépasse la limite de 3 Mo.", contract_file_not_found: "Aucun PDF de contrat n’est enregistré.", contract_pdf_unreadable: "Aucun texte exploitable n’a été trouvé. Tu peux toujours joindre le PDF et remplir la fiche manuellement.", unsupported_file_type: "Format refusé : PDF, JPG, PNG ou WebP uniquement.", file_too_large: "Le fichier dépasse la limite de 4 Mo.", storage_unavailable: "Le stockage est momentanément indisponible." })[data.error] || "Une erreur est survenue. Réessaie.");
+  if (!response.ok) throw new Error(({ invalid_employee: "Vérifie les informations saisies, notamment l’ID Discord et le rôle.", employee_number_exists: "Cet ID unique est déjà utilisé.", employee_discord_id_exists: "Cet ID Discord est déjà associé à un autre employé.", invalid_role_permissions: "La matrice des permissions contient une valeur invalide.", action_access_required: "Ton grade n’a pas l’autorisation d’effectuer cette action.", invalid_contract: "Vérifie le nom, le prix de la facture et coche au moins une prestation autorisée.", contract_exists: "Un partenaire porte déjà ce nom.", invalid_contract_file: "Le fichier du contrat est invalide.", unsupported_contract_file: "Le fichier doit être un PDF valide.", contract_file_too_large: "Le PDF dépasse la limite de 3 Mo.", contract_file_not_found: "Aucun PDF de contrat n’est enregistré.", contract_pdf_unreadable: "Aucun texte exploitable n’a été trouvé. Tu peux toujours joindre le PDF et remplir la fiche manuellement.", unsupported_file_type: "Format refusé : PDF, JPG, PNG ou WebP uniquement.", file_too_large: "Le fichier dépasse la limite de 4 Mo.", storage_unavailable: "Le stockage est momentanément indisponible." })[data.error] || "Une erreur est survenue. Réessaie.");
   return data;
 }
 function hasDocument(employee, type) {
@@ -66,15 +73,16 @@ function renderContracts() {
     const weeklyUsage = contract.weeklyUsage || { counts: {} };
     const weeklyCounts = Object.entries(CONTRACT_SERVICES).map(([key, label]) => '<span>' + safe(label) + ' <strong>' + Number(weeklyUsage.counts?.[key] || 0) + '</strong></span>').join("");
     const memberCount = Array.isArray(contract.members) ? contract.members.length : 0;
-    const members = memberCount ? '<details class="contract-member-summary"><summary>Membres enregistrés (' + memberCount + ')</summary><ul>' + contract.members.map((member) => '<li>' + safe(member.firstName + ' ' + member.lastName) + ' <small>ID ' + safe(member.employeeNumber) + '</small></li>').join("") + '</ul></details>' : '<small class="contract-no-members">Aucune liste de membres enregistrée</small>';
+    const members = memberCount ? '<details class="contract-member-summary"><summary>Membres enregistrés (' + memberCount + ')</summary><ul>' + contract.members.map((member) => '<li>' + safe(member.firstName + ' ' + member.lastName) + (member.employeeNumber ? ' <small>ID ' + safe(member.employeeNumber) + '</small>' : '') + '</li>').join("") + '</ul></details>' : '<small class="contract-no-members">Aucune liste de membres enregistrée</small>';
     const usageMembers = Array.isArray(weeklyUsage.members) && weeklyUsage.members.length ? '<details class="contract-member-summary"><summary>Détail des prestations par membre</summary><ul>' + weeklyUsage.members.map((member) => '<li>' + safe([member.firstName, member.lastName].filter(Boolean).join(" ") || member.employeeNumber || "Membre") + (member.employeeNumber ? ' <small>ID ' + safe(member.employeeNumber) + '</small>' : '') + ' — Réparation ' + Number(member.counts.repair || 0) + ', fourrière ' + Number(member.counts.impound || 0) + ', dépannage ' + Number(member.counts.displacement || 0) + '</li>').join("") + '</ul></details>' : '';
     return '<article class="contract-card"><div class="contract-card-main"><div class="contract-kind">' + safe(CONTRACT_CATEGORIES[contract.category] || "Partenaire") + '</div><h3>' + safe(contract.name) + '</h3><div class="contract-meta"><span>Facture : ' + invoicePrice.toLocaleString("fr-FR") + ' $</span></div>' + notes + '<div class="contract-services">' + services + '</div>' + serviceManager + '<div class="weekly-contract-usage"><small>Prestations cette semaine (' + safe(contractsWeek || "") + ')</small><div>' + weeklyCounts + '</div></div>' + members + usageMembers + file + '<small class="contract-date">Mis à jour le ' + (date ? new Date(date).toLocaleDateString("fr-FR") : "—") + '</small></div><div class="contract-actions"><button class="edit-link" type="button" data-action="edit-contract" data-id="' + safe(contract.id) + '">Modifier</button><button class="remove-link" type="button" data-action="delete-contract" data-id="' + safe(contract.id) + '">Supprimer</button></div></article>';
   }).join("") : '<div class="empty-row">Aucun contrat enregistré. Ajoute le premier groupe ci-dessus.</div>';
   document.querySelector("#contract-count").textContent = contracts.length;
-  if (currentKind === "employee") {
-    document.querySelectorAll('#contract-list [data-action]:not([data-action="open-contract-file"])').forEach((control) => { control.hidden = true; });
-    document.querySelectorAll("#contract-list .contract-service-manager").forEach((control) => { control.hidden = true; });
-  }
+  document.querySelectorAll('#contract-list [data-action="edit-contract"]').forEach((control) => { control.hidden = !roleAllows("contracts", "edit"); });
+  document.querySelectorAll('#contract-list [data-action="delete-contract"]').forEach((control) => { control.hidden = !roleAllows("contracts", "delete"); });
+  document.querySelectorAll('#contract-list [data-action="open-contract-file"]').forEach((control) => { control.hidden = !roleAllows("contracts", "viewPdf"); });
+  document.querySelectorAll('#contract-list [data-action="remove-contract-file"]').forEach((control) => { control.hidden = !roleAllows("contracts", "managePdf"); });
+  document.querySelectorAll("#contract-list .contract-service-manager").forEach((control) => { control.hidden = !roleAllows("services", "manageServices"); });
 }
 function resetContractForm() {
   const form = document.querySelector("#contract-form");
@@ -93,6 +101,7 @@ function resetContractForm() {
   document.querySelector("#contract-form-title").textContent = "Ajouter un contrat";
   document.querySelector("#contract-submit-label").textContent = "Enregistrer le contrat";
   document.querySelector("#contract-cancel").hidden = true;
+  form.hidden = !roleAllows("contracts", "create");
 }
 async function loadContracts() {
   try {
@@ -101,7 +110,15 @@ async function loadContracts() {
     contractsWeek = result.week || "";
     currentRole = result.role;
     currentKind = result.kind || "director";
-    document.querySelectorAll("#add-contract, #contract-form, .contract-editor").forEach((element) => { element.hidden = currentKind === "employee"; });
+    document.querySelectorAll("#add-contract").forEach((element) => { element.hidden = !roleAllows("contracts", "create"); });
+    document.querySelectorAll(".contract-editor").forEach((element) => { element.hidden = !roleAllows("contracts", "create") && !roleAllows("contracts", "edit"); });
+    const form = document.querySelector("#contract-form");
+    if (form) {
+      form.hidden = !roleAllows("contracts", "create");
+      document.querySelectorAll("#contract-form .contract-import-field, #contract-form #contract-file-current").forEach((element) => { element.hidden = !roleAllows("contracts", "managePdf"); });
+      const contractNotes = document.querySelector("#contract-form .contract-comments");
+      if (contractNotes) contractNotes.hidden = !roleAllows("contracts", "viewNotes");
+    }
     document.querySelectorAll("#director-name").forEach((el) => { el.textContent = result.name || (currentKind === "employee" ? currentRole : "Direction connectée"); });
     document.querySelectorAll(".admin-link").forEach((link) => { link.hidden = currentRole !== "admin"; });
     renderContracts();
@@ -141,6 +158,7 @@ document.querySelector("#contract-form")?.addEventListener("submit", async (even
   payload.vehicleTypesComment = payload.vehicleTypesComment.trim();
   if (!payload.services.length) { tell("Coche au moins une prestation autorisée.", true); return; }
   payload.members = [...document.querySelectorAll(".contract-member-row")].map((row) => ({
+    id: row.querySelector('[name="memberInternalId"]').value,
     firstName: row.querySelector('[name="memberFirstName"]').value.trim(),
     lastName: row.querySelector('[name="memberLastName"]').value.trim(),
     employeeNumber: row.querySelector('[name="memberEmployeeNumber"]').value.trim(),
@@ -197,7 +215,8 @@ function updateContractMemberEmptyState() {
 function addContractMemberRow(member = {}) {
   const row = document.createElement("div");
   row.className = "contract-member-row";
-  row.innerHTML = '<label>Prénom<input name="memberFirstName" maxlength="60" autocomplete="given-name" required></label><label>Nom<input name="memberLastName" maxlength="60" autocomplete="family-name" required></label><label>ID unique<input name="memberEmployeeNumber" maxlength="24" pattern="[A-Za-zÀ-ž0-9_-]{2,24}" placeholder="Ex. HR-024" required></label><button class="icon-button" type="button" data-action="remove-contract-member" aria-label="Retirer ce membre">×</button>';
+  row.innerHTML = '<input type="hidden" name="memberInternalId"><label>Prénom<input name="memberFirstName" maxlength="60" autocomplete="given-name" required></label><label>Nom<input name="memberLastName" maxlength="60" autocomplete="family-name" required></label><label>ID unique (facultatif)<input name="memberEmployeeNumber" maxlength="24" pattern="[A-Za-zÀ-ž0-9_-]{2,24}" placeholder="Ex. HR-024"></label><button class="icon-button" type="button" data-action="remove-contract-member" aria-label="Retirer ce membre">×</button>';
+  row.querySelector('[name="memberInternalId"]').value = member.id || crypto.randomUUID();
   row.querySelector('[name="memberFirstName"]').value = member.firstName || "";
   row.querySelector('[name="memberLastName"]').value = member.lastName || "";
   row.querySelector('[name="memberEmployeeNumber"]').value = member.employeeNumber || "";
@@ -235,6 +254,8 @@ document.querySelector("#contract-list")?.addEventListener("click", async (event
     editingContractId = contract.id;
     pendingContractPdfData = "";
     const form = document.querySelector("#contract-form");
+    form.hidden = false;
+    document.querySelector("#contract-form-title").textContent = "Modifier le contrat";
     document.querySelector("#contract-file-input").value = "";
     form.elements.name.value = contract.name;
     form.elements.category.value = contract.category || "famille_groupe";
@@ -246,6 +267,7 @@ document.querySelector("#contract-list")?.addEventListener("click", async (event
       currentFile.innerHTML = 'PDF actuel : <strong>' + safe(contract.contractFile.filename || "contrat.pdf") + '</strong>. Sélectionne un autre PDF pour le remplacer.';
       currentFile.hidden = false;
     } else { currentFile.replaceChildren(); currentFile.hidden = true; }
+    if (!roleAllows("contracts", "managePdf")) currentFile.hidden = true;
     for (const checkbox of form.querySelectorAll('input[name="services"]')) checkbox.checked = contract.services.includes(checkbox.value);
     const membersList = document.querySelector("#contract-members-list");
     membersList.replaceChildren();
@@ -312,11 +334,19 @@ function renderEmployees() {
   }).join("") : '<div class="empty-row">' + (employees.length ? "Aucun résultat pour cette recherche." : "Aucun employé pour le moment. Ajoute le premier dossier.") + "</div>";
 }
 function applyEmployeeReadOnly() {
-  if (currentKind !== "employee") return;
-  document.querySelectorAll("#add-employee, #add-employees-paste").forEach((button) => { button.hidden = true; });
-  document.querySelectorAll('#employee-list [data-action="edit-employee"], #employee-list [data-action="delete-employee"], #employee-list [data-action="remove-doc"]').forEach((button) => { button.hidden = true; });
-  document.querySelectorAll('#employee-list input[data-action="upload"]').forEach((input) => { if (input.closest("label")) input.closest("label").hidden = true; });
-  document.querySelectorAll("#employee-list .employee-head-actions").forEach((actions) => { actions.hidden = true; });
+  const permissions = window.siteAccess?.permissions?.employees;
+  const allowed = (action) => currentKind !== "employee" || permissions?.[action] === true;
+  const addButton = document.querySelector("#add-employee");
+  const bulkButton = document.querySelector("#add-employees-paste");
+  if (addButton) addButton.hidden = !allowed("create");
+  if (bulkButton) bulkButton.hidden = !allowed("bulkCreate");
+  constrainRoleSelect(document.querySelector("#employee-bulk-role"), "Mécano");
+  document.querySelectorAll('#employee-list [data-action="edit-employee"]').forEach((button) => { button.hidden = !allowed("edit"); });
+  document.querySelectorAll('#employee-list [data-action="delete-employee"]').forEach((button) => { button.hidden = !allowed("delete"); });
+  document.querySelectorAll('#employee-list [data-action="remove-doc"]').forEach((button) => { button.hidden = !allowed("manageDocuments"); });
+  document.querySelectorAll('#employee-list input[data-action="upload"]').forEach((input) => { if (input.closest("label")) input.closest("label").hidden = !allowed("manageDocuments"); });
+  document.querySelectorAll('#employee-list [data-action="preview"], #employee-list [data-action="download"]').forEach((button) => { button.hidden = !allowed("viewDocuments"); });
+  document.querySelectorAll("#employee-list .employee-head-actions").forEach((actions) => { actions.hidden = !allowed("edit") && !allowed("delete"); });
 }
 function parseEmployeePaste() {
   const lines = (document.querySelector("#employee-bulk-rows")?.value || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -391,6 +421,7 @@ function setEmployeeFormMode(employee = null) {
   document.querySelector("#employee-dialog-title").textContent = employee ? "Modifier la fiche" : "Ajouter un employé";
   employeeSubmitLabel.textContent = employee ? "Enregistrer les changements" : "Enregistrer";
   if (employee) for (const key of ["firstName", "lastName", "employeeNumber", "discordId", "garageRole"]) employeeForm.elements[key].value = employee[key] || "";
+  constrainRoleSelect(employeeForm.elements.garageRole, employee?.garageRole || "Mécano");
 }
 document.querySelector("#add-employee")?.addEventListener("click", () => { setEmployeeFormMode(); dialog.showModal(); });
 document.querySelector(".dialog-close")?.addEventListener("click", () => dialog.close());
@@ -532,35 +563,8 @@ async function loadDirectors() {
     const data = await api("/api/management/directors");
     const tbody = document.querySelector("#director-rows");
     tbody.innerHTML = data.directors.length ? data.directors.map((director) => '<tr><td><div class="person-name">' + safe(director.name || "Directeur") + (director.role === "admin" ? ' <span class="admin-badge">ADMIN</span>' : "") + '</div><div class="person-id">' + safe(director.discordId) + '</div></td><td>' + (director.addedAt ? new Date(director.addedAt).toLocaleDateString("fr-FR") : "Compte principal") + '</td><td>' + (director.role === "admin" ? '<span class="doc-status">Protégé</span>' : '<button class="remove-link" data-action="remove-director" data-id="' + safe(director.discordId) + '">Retirer l’accès</button>') + '</td></tr>').join("") : '<tr class="empty-row"><td colspan="3">Aucun directeur secondaire. Tu peux ajouter un compte ci-dessus.</td></tr>';
-    await loadRolePermissions();
   } catch (error) { tell(error.message, true); }
 }
-
-async function loadRolePermissions() {
-  const panel = document.querySelector("#role-permissions-panel");
-  if (!panel) return;
-  const data = await api("/api/management/employees?resource=permissions");
-  const tbody = document.querySelector("#role-permission-rows");
-  const tabLabels = Object.fromEntries(data.tabs.map((tab) => [tab.key, tab.label]));
-  const tabs = data.tabs.map((tab) => tab.key);
-  tbody.innerHTML = data.roles.map((role) => '<tr><th scope="row">' + safe(ROLE_LABELS[role] || role) + '</th>' + tabs.map((tab) => '<td><label class="permission-toggle"><input type="checkbox" data-role="' + safe(role) + '" data-tab="' + safe(tab) + '" ' + (data.permissions[role][tab] ? "checked" : "") + '><span class="sr-only">' + safe(tabLabels[tab] + " pour " + (ROLE_LABELS[role] || role)) + '</span></label></td>').join("") + '</tr>').join("");
-  panel.hidden = false;
-}
-
-document.querySelector("#save-role-permissions")?.addEventListener("click", async (event) => {
-  const button = event.currentTarget;
-  button.disabled = true;
-  try {
-    const permissions = {};
-    document.querySelectorAll("#role-permission-rows input[data-role]").forEach((input) => {
-      permissions[input.dataset.role] ||= {};
-      permissions[input.dataset.role][input.dataset.tab] = input.checked;
-    });
-    await api("/api/management/employees?resource=permissions", { method: "PUT", body: JSON.stringify({ permissions }) });
-    tell("Les permissions des rôles ont été enregistrées.");
-  } catch (error) { tell(error.message, true); }
-  finally { button.disabled = false; }
-});
 
 document.querySelector("#director-form")?.addEventListener("submit", async (event) => {
   event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement); const button = formElement.querySelector("[type=submit]"); button.disabled = true;
@@ -581,6 +585,13 @@ window.addEventListener("harmony:refresh", () => {
   if (page === "contracts" && (editingContractId || contractFormDirty || pendingContractPdfData)) return;
   if (page === "directors") { loadDirectors(); return; }
   load();
+});
+
+window.addEventListener("harmony:access-updated", () => {
+  if (document.visibilityState !== "visible" || document.querySelector("dialog[open]")) return;
+  const page = document.body.dataset.page;
+  if (page === "contracts" && (editingContractId || contractFormDirty || pendingContractPdfData)) return;
+  if (["dashboard", "employees", "contracts"].includes(page)) load();
 });
 
 Promise.resolve(window.siteAccessReady).then((access) => { if (access) load(); });

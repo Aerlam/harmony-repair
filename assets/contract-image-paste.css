@@ -1,0 +1,9 @@
+.contract-image-paste{display:grid;gap:5px;padding:14px;border:1px dashed #34769a;border-radius:8px;background:#091622;color:#cde7f5;cursor:pointer;outline:none}
+.contract-image-paste:focus,.contract-image-paste:hover{border-color:var(--cyan);background:#0b1c2a}
+.contract-image-paste strong{font-size:11px}
+.contract-image-paste span{color:#91a5ad;font-size:10px;line-height:1.5}
+.contract-pasted-images{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.contract-pasted-images ul{display:grid;gap:4px;margin:0;padding:0;list-style:none;color:#91a5ad;font-size:10px}
+.contract-pasted-images li{overflow-wrap:anywhere}
+.contract-pasted-images .remove-link{font-size:10px;white-space:nowrap}
+.contract-pasted-images [hidden]{display:none}

@@ -3,6 +3,8 @@ const SITE_TABS = [
   { key: "employees", label: "Employés", href: "/employees/" },
   { key: "contracts", label: "Contrats", href: "/contracts/" },
   { key: "services", label: "Partenaires", href: "/services/" },
+  { key: "statistics", label: "Statistiques", href: "/statistics/" },
+  { key: "permissions", label: "Permissions", href: "/permissions/" },
   { key: "directors", label: "Accès", href: "/directors/" },
 ];
 let lastAccessSignature = "";
@@ -33,6 +35,8 @@ async function loadSiteAccess() {
     }
     if (!response.ok) throw new Error("site_access_unavailable");
     const access = await response.json();
+    const previousAccess = window.siteAccess;
+    window.siteAccess = access;
     const allowedTabs = new Set(access.tabs || []);
     const visibleTabs = SITE_TABS.filter((tab) => allowedTabs.has(tab.key));
     const signature = JSON.stringify({ user: access.user?.id || "", role: access.role || "", kind: access.kind || "", tabs: [...allowedTabs].sort() });
@@ -51,6 +55,9 @@ async function loadSiteAccess() {
         }));
       }
       lastAccessSignature = signature;
+    }
+    if (previousAccess && JSON.stringify(previousAccess.permissions) !== JSON.stringify(access.permissions)) {
+      window.dispatchEvent(new CustomEvent("harmony:access-updated", { detail: { at: Date.now() } }));
     }
     document.querySelectorAll("#director-name").forEach((element) => {
       const name = access.user?.name || access.role || "Connecté";
@@ -76,4 +83,3 @@ window.siteAccessReady = loadSiteAccess();
 window.addEventListener("harmony:refresh", (event) => {
   if (["local-change", "another-tab", "tab-visible", "periodic-sync"].includes(event.detail?.source)) loadSiteAccess();
 });
-

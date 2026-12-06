@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/management/management.css">
     <link rel="stylesheet" href="/assets/contracts.css">
+    <link rel="stylesheet" href="/assets/contract-image-paste.css">
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js" integrity="sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM" crossorigin="anonymous" defer></script>
     <script src="/assets/navigation.js" defer></script><script src="/assets/site-sync.js" defer></script><script src="/assets/contract-roster.js" defer></script>
     <script src="/management/management.js" defer></script>
@@ -40,17 +41,19 @@
       <label>Note complémentaire — usage futur<textarea name="vehicleTypesComment" maxlength="2000" rows="3" placeholder="Champ réservé à un autre usage à définir."></textarea></label>
     </div>
     <section class="contract-roster">
-      <div class="contract-roster-heading"><div><strong>Membres du partenaire</strong><small>Facultatif : tu peux enregistrer le contrat sans liste et ajouter les membres plus tard. Les noms et ID servent à la recherche des prestations.</small></div><button id="contract-add-member" class="file-button" type="button">＋ Ajouter un membre</button></div>
+      <div class="contract-roster-heading"><div><strong>Membres du partenaire</strong><small>Facultatif : tu peux enregistrer le contrat sans liste et ajouter les membres plus tard. Le nom et le prénom suffisent ; l’ID unique reste facultatif.</small></div><button id="contract-add-member" class="file-button" type="button">＋ Ajouter un membre</button></div>
       <div id="contract-members-list" class="contract-members-list"></div>
       <p class="contract-roster-empty" id="contract-members-empty">Aucun membre enregistré. Les prestations ne pourront pas être attribuées à un membre avant d’ajouter la liste.</p>
       <details id="contract-roster-import" class="contract-roster-import">
         <summary>Ajouter une liste de membres</summary>
-        <label for="contract-members-screens">Importer une ou plusieurs captures d’écran (ID unique et nom)</label>
+        <label for="contract-members-screens">Importer une ou plusieurs captures (carte d’identité ou liste de membres)</label>
         <input id="contract-members-screens" type="file" accept="image/png,image/jpeg,image/webp" multiple>
         <div class="contract-roster-import-actions"><small>Ajout facultatif. Les images sont lues dans ton navigateur et ne sont pas envoyées au serveur. Vérifie les lignes reconnues avant d’enregistrer.</small><button id="contract-read-screens" class="file-button" type="button">Lire les captures</button></div>
         <details id="contract-roster-paste" class="contract-roster-paste">
-          <summary>Ou coller une liste de membres</summary>
-          <label for="contract-members-paste">Colle une ligne par membre : Nom, Prénom, ID unique</label>
+          <summary>Coller une liste ou des images</summary>
+          <div id="contract-image-paste" class="contract-image-paste" tabindex="0" contenteditable="true" spellcheck="false" role="textbox" aria-label="Zone de collage des captures d’écran" aria-multiline="false"><strong>Coller une ou plusieurs images</strong><span>Clique ici puis utilise Ctrl+V. Tu peux répéter le collage pour ajouter d’autres captures.</span></div>
+          <div class="contract-pasted-images"><ul id="contract-pasted-image-list" aria-live="polite"></ul><button id="contract-clear-pasted-images" class="remove-link" type="button" hidden>Effacer les images collées</button></div>
+          <label for="contract-members-paste">Colle une ligne par membre : Nom, Prénom, ID unique facultatif</label>
           <textarea id="contract-members-paste" rows="5" placeholder="Tannous&#9;Elie&#9;156560&#10;Walker&#9;Jake&#9;HR-024"></textarea>
           <div class="contract-roster-import-actions"><small>Les colonnes d’un tableur, les points-virgules et les virgules sont acceptés.</small><button id="contract-import-members" class="file-button" type="button">Ajouter la liste collée</button></div>
         </details>

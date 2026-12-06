@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070b11">
+    <title>Permissions — Harmony Repair</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/management/management.css">
+    <link rel="stylesheet" href="/permissions/permissions.css">
+    <script src="/assets/navigation.js" defer></script>
+    <script src="/assets/site-sync.js" defer></script>
+    <script src="/permissions/permissions.js" defer></script>
+  </head>
+  <body data-page="permissions">
+    <header class="topbar">
+      <a class="brand" href="/management/"><img class="brand-mark" src="/assets/harmony-logo.png" alt=""><span>harmony<span class="brand-light">repair</span></span></a>
+      <nav class="nav" data-site-navigation aria-label="Navigation principale"></nav>
+      <div class="account"><span id="permission-user-name">Connexion requise</span><a href="/login/">Compte Discord ↗</a></div>
+    </header>
+    <main class="shell permissions-shell">
+      <section class="welcome">
+        <div><div class="eyebrow"><i></i> ADMINISTRATION DU GARAGE</div><h1>Règles de <em>permissions.</em></h1><p>Choisis les onglets et les actions accessibles à chaque grade.</p></div>
+        <label class="role-picker">Grade à configurer<select id="permission-role" disabled><option>Chargement…</option></select></label>
+      </section>
+      <div id="permissions-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section class="panel permissions-panel">
+        <div class="panel-head"><div><div class="eyebrow">DROITS PAR GRADE</div><h2 id="permission-role-title">Permissions du garage</h2></div><button id="save-permissions" class="button" type="button" disabled>Enregistrer les changements</button></div>
+        <p class="permissions-intro">Un accès n’est accordé que si l’onglet et l’action correspondante sont autorisés. Ces règles sont appliquées par le serveur pour chaque opération.</p>
+        <div id="permission-cards" class="permission-cards" aria-live="polite"><div class="loading">Chargement des permissions…</div></div>
+      </section>
+      <section class="panel protected-tabs-panel">
+        <div class="panel-head"><div><div class="eyebrow">ACCÈS PROTÉGÉS</div><h2>Onglets réservés</h2></div></div>
+        <div class="protected-tabs">
+          <article><strong>Permissions</strong><span>Owner, Patron et Co-patronne</span></article>
+          <article><strong>Accès</strong><span>Admins principaux configurés dans Vercel</span></article>
+        </div>
+        <p class="privacy-note">Ces accès ne peuvent pas être modifiés depuis la matrice.</p>
+      </section>
+    </main>
+    <footer><span>Harmony Repair · Contrôle des permissions</span><span>Les changements sont partagés avec le garage</span></footer>
+  </body>
+</html>
