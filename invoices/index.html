@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070b11">
+    <title>Factures — Harmony Repair</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/management/management.css">
+    <link rel="stylesheet" href="/invoices/invoices.css">
+    <script src="/assets/vendor/jspdf.umd.min.js" defer></script>
+    <script src="/assets/navigation.js" defer></script>
+    <script src="/assets/site-sync.js" defer></script>
+    <script src="/invoices/pdf.js" defer></script>
+    <script src="/invoices/invoices.js" defer></script>
+  </head>
+  <body data-page="invoices">
+    <header class="topbar">
+      <a class="brand" href="/management/"><img class="brand-mark" src="/assets/harmony-logo.png" alt=""><span>harmony<span class="brand-light">repair</span></span></a>
+      <nav class="nav" data-site-navigation aria-label="Navigation principale"></nav>
+      <div class="account"><span id="invoice-user-name">Connexion requise</span><a href="/login/">Compte Discord</a></div>
+    </header>
+    <main class="shell invoice-shell">
+      <section class="welcome">
+        <div><div class="eyebrow"><i></i> FACTURATION DU GARAGE</div><h1>Préparer une <em>facture.</em></h1><p>Choisis les prestations, vérifie le total et télécharge le PDF.</p></div>
+        <button id="download-invoice" class="button" type="button">Télécharger la facture PDF</button>
+      </section>
+      <div id="invoice-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div class="invoice-layout">
+        <form id="invoice-form" class="panel invoice-form" autocomplete="on">
+          <section class="invoice-form-section">
+            <div class="invoice-section-heading"><span>01</span><div><h2>Émetteur et destinataire</h2><p>Les coordonnées restent dans ton navigateur.</p></div></div>
+            <div class="invoice-fields two-columns">
+              <label>Émetteur<input name="issuer" maxlength="100" value="Harmony Repair" required></label>
+              <label>Facturé à<input name="billTo" maxlength="120" placeholder="Nom du groupe, de la société ou du client" required></label>
+              <label>Adresse de l’émetteur<input name="issuerAddress" maxlength="180" placeholder="Adresse du garage"></label>
+              <label>Envoyé à<input name="sentTo" maxlength="120" placeholder="Nom du contact (facultatif)"></label>
+              <label class="full-width">Adresse du client<input name="clientAddress" maxlength="180" placeholder="Adresse ou ville (facultatif)"></label>
+            </div>
+          </section>
+          <section class="invoice-form-section">
+            <div class="invoice-section-heading"><span>02</span><div><h2>Références</h2><p>Le numéro est généré automatiquement et peut être modifié.</p></div></div>
+            <div class="invoice-fields three-columns">
+              <label>N° de facture<input name="invoiceNumber" maxlength="40" required></label>
+              <label>Date<input name="issueDate" type="date" required></label>
+              <label>Échéance<input name="dueDate" type="date" required></label>
+            </div>
+          </section>
+          <section class="invoice-form-section">
+            <div class="invoice-section-heading"><span>03</span><div><h2>Prestations et produits</h2><p>Choisis une option tarifaire ou saisis une ligne personnalisée.</p></div></div>
+            <div class="invoice-line-head" aria-hidden="true"><span>Option</span><span>Qté</span><span>Désignation</span><span>Prix unitaire</span><span></span></div>
+            <div id="invoice-lines" class="invoice-lines"></div>
+            <div class="invoice-line-actions"><button id="add-invoice-line" class="file-button" type="button">＋ Ajouter une ligne</button><label class="vat-picker">TVA<select name="vatRate"><option value="0">0 %</option><option value="4" selected>4 %</option><option value="10">10 %</option><option value="20">20 %</option></select></label></div>
+          </section>
+          <section class="invoice-form-section">
+            <div class="invoice-section-heading"><span>04</span><div><h2>Règlement</h2><p>Ces champs sont facultatifs et n’ont aucun effet sur le site.</p></div></div>
+            <div class="invoice-fields two-columns">
+              <label>Conditions de paiement<textarea name="paymentTerms" rows="3" maxlength="600" placeholder="Ex. Paiement hebdomadaire par virement bancaire."></textarea></label>
+              <label>Coordonnées de paiement<textarea name="paymentDetails" rows="3" maxlength="300" placeholder="Banque, IBAN ou autre information de paiement"></textarea></label>
+            </div>
+          </section>
+          <p class="invoice-privacy">Aucune facture n’est envoyée ou conservée sur le site. Le PDF est créé et téléchargé directement sur ton appareil.</p>
+        </form>
+        <aside class="invoice-preview-wrap" aria-label="Aperçu de la facture">
+          <div class="invoice-preview-toolbar"><span>Aperçu en direct</span><span>PDF A4</span></div>
+          <article id="invoice-preview" class="invoice-preview">
+            <div class="preview-ribbon">FACTURE</div>
+            <div class="preview-content">
+              <header class="preview-header"><div><h2 data-preview="issuer">Harmony Repair</h2><p data-preview="issuerAddress">Adresse du garage</p></div><img src="/assets/harmony-logo.png" alt="Logo Harmony Repair"></header>
+              <div class="preview-rule"></div>
+              <div class="preview-parties"><div><span>Facturé à</span><strong data-preview="billTo">Nom du client</strong><small data-preview="clientAddress"></small></div><div><span>Envoyé à</span><strong data-preview="sentTo">—</strong></div><div class="preview-dates"><span>Date <b data-preview="issueDate">—</b></span><span>Commande n° <b data-preview="invoiceNumber">—</b></span><span>Échéance <b data-preview="dueDate">—</b></span></div></div>
+              <div class="preview-table-wrap"><table class="preview-table"><thead><tr><th>Qté</th><th>Désignation</th><th>Prix Unit. HT</th><th>Montant HT</th></tr></thead><tbody id="preview-lines"><tr><td colspan="4">Ajoute une prestation pour commencer</td></tr></tbody></table></div>
+              <div class="preview-totals"><div><span>Total HT</span><strong data-preview="subtotal">0 $</strong></div><div><span>TVA <i data-preview="vatLabel">4 %</i></span><strong data-preview="vatAmount">0 $</strong></div><div class="preview-grand-total"><span>Total</span><strong data-preview="total">0 $</strong></div></div>
+              <section class="preview-payment"><h3>Conditions et modalités de paiement</h3><p data-preview="paymentTerms">À préciser.</p><p data-preview="paymentDetails"></p></section>
+            </div>
+          </article>
+        </aside>
+      </div>
+    </main>
+    <footer><span>Harmony Repair · Facturation</span><span>Le document est généré localement</span></footer>
+  </body>
+</html>

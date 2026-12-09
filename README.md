@@ -12,6 +12,7 @@ Portail de direction pour le garage Harmony Repair, sur serveur GTA V RP. Le tab
 ├── management/                     Tableau de bord et gestion du personnel
 ├── employees/                      Registre des employés
 ├── contracts/                      Contrats partenaires et recherche de prestations
+├── invoices/                       Préparation et export local des factures PDF
 ├── services/                       Déclaration des prestations utilisées
 ├── statistics/                     Statistiques par contrat et mécanicien
 ├── permissions/                    Permissions par grade et par action
@@ -23,6 +24,8 @@ Portail de direction pour le garage Harmony Repair, sur serveur GTA V RP. Le tab
 ```
 
 Les pages sont séparées par fonction, l’API porte les frontières d’accès, et `lib/server/` regroupe les traitements partagés. Les secrets et fichiers de configuration locaux sont exclus du dépôt par `.gitignore`; les secrets de production restent dans les variables d’environnement Vercel.
+
+L’onglet Factures propose les tarifs du garage et des lignes personnalisées. Les montants, notes et coordonnées sont utilisés uniquement dans le navigateur ; aucune facture n’est envoyée au serveur ni enregistrée dans le stockage. Le PDF utilise jsPDF, servi depuis `assets/vendor/` et maintenu à la version corrigée 4.2.1.
 
 ## Configuration Discord
 

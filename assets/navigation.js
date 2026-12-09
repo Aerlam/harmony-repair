@@ -2,6 +2,7 @@ const SITE_TABS = [
   { key: "dashboard", label: "Vue d’ensemble", href: "/management/" },
   { key: "employees", label: "Employés", href: "/employees/" },
   { key: "contracts", label: "Contrats", href: "/contracts/" },
+  { key: "invoices", label: "Factures", href: "/invoices/" },
   { key: "services", label: "Partenaires", href: "/services/" },
   { key: "statistics", label: "Statistiques", href: "/statistics/" },
   { key: "permissions", label: "Permissions", href: "/permissions/" },
