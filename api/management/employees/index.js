@@ -11,6 +11,7 @@ export const config = { api: { bodyParser: { sizeLimit: "5mb" } } };
 export default async function handler(request, response) {
   if (request.query?.resource === "access") return (await import("../../../lib/server/permissions-api.js")).handleCurrentSiteAccess(request, response);
   if (request.query?.resource === "permissions") return (await import("../../../lib/server/permissions-api.js")).handleRolePermissions(request, response);
+  if (["invoice-catalog", "invoice-number"].includes(request.query?.resource)) return (await import("../../../lib/server/invoice-tools-api.js")).handleInvoiceTools(request, response, request.query.resource);
   if (request.query?.resource === "contract-import") return (await import("../../../lib/server/contract-import.js")).handleContractImport(request, response);
   if (request.query?.resource === "contracts") return handleContractCollection(request, response);
   if (request.query?.resource === "bulk") return (await import("../../../lib/server/employees-api.js")).handleEmployeeBulk(request, response);

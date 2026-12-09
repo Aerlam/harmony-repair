@@ -107,9 +107,6 @@ async function download(data) {
   drawWrapped(doc, data.billTo, 104, 198, 132, 16);
   doc.setFont("helvetica", "normal");
   drawWrapped(doc, data.sentTo?.trim() || data.billTo, 252, 198, 118, 16);
-  let clientY = 218;
-  if (data.clientAddress) clientY = drawWrapped(doc, data.clientAddress, 104, clientY, 132, 13);
-
   const rightLabelX = 428;
   const rightValueX = 566;
   doc.setFontSize(10.5);
@@ -126,7 +123,7 @@ async function download(data) {
     doc.text(index === 1 ? String(value).slice(0, 27) : new Intl.DateTimeFormat("fr-FR").format(new Date(`${value}T12:00:00`)), rightValueX, y, { align: "right" });
   });
 
-  let y = drawTableHeader(doc, Math.max(270, clientY + 30));
+  let y = drawTableHeader(doc, 270);
   let rowIndex = 0;
   for (const line of data.lines) {
     const descriptionLines = wrap(doc, line.description, 190);
