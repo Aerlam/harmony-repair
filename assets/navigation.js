@@ -5,6 +5,7 @@ const SITE_TABS = [
   { key: "invoices", label: "Factures", href: "/invoices/" },
   { key: "services", label: "Partenaires", href: "/services/" },
   { key: "statistics", label: "Statistiques", href: "/statistics/" },
+  { key: "accounting", label: "Compta", href: "/accounting/" },
   { key: "permissions", label: "Permissions", href: "/permissions/" },
   { key: "directors", label: "Accès", href: "/directors/" },
 ];

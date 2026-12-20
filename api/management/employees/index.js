@@ -9,6 +9,7 @@ import { handleContractCollection } from "../../../lib/server/contracts-api.js";
 export const config = { api: { bodyParser: { sizeLimit: "5mb" } } };
 
 export default async function handler(request, response) {
+  if (request.query?.resource === "accounting") return (await import("../../../lib/server/accounting-api.js")).handleAccounting(request, response);
   if (request.query?.resource === "access") return (await import("../../../lib/server/permissions-api.js")).handleCurrentSiteAccess(request, response);
   if (request.query?.resource === "permissions") return (await import("../../../lib/server/permissions-api.js")).handleRolePermissions(request, response);
   if (["invoice-catalog", "invoice-number"].includes(request.query?.resource)) return (await import("../../../lib/server/invoice-tools-api.js")).handleInvoiceTools(request, response, request.query.resource);

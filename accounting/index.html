@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b11">
+  <title>Compta — Harmony Repair</title>
+  <link rel="stylesheet" href="/management/management.css">
+  <link rel="stylesheet" href="/accounting/accounting.css">
+  <script src="/assets/navigation.js" defer></script>
+  <script src="/assets/site-sync.js" defer></script>
+  <script type="module" src="/accounting/accounting.js"></script>
+</head>
+<body data-page="accounting">
+  <header class="topbar">
+    <a class="brand" href="/management/"><img class="brand-mark" src="/assets/harmony-logo.png" alt=""><span>harmony<span class="brand-light">repair</span></span></a>
+    <nav class="nav" data-site-navigation aria-label="Navigation principale"></nav>
+    <div class="account"><span id="garage-employee-name">Connexion requise</span><a href="/login/">Compte Discord ↗</a></div>
+  </header>
+  <main class="shell accounting-shell">
+    <section class="welcome">
+      <div><div class="eyebrow"><i></i> GESTION DU GARAGE</div><h1>La <em>comptabilité.</em></h1><p>Journal, paie et règles de calcul du garage.</p></div>
+      <label class="account-week">Semaine <input id="week" type="week" required></label>
+    </section>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="account-content" hidden>
+      <div class="account-tabs" role="tablist" aria-label="Sections comptables">
+        <button type="button" data-tab="summary" role="tab" aria-selected="true">Synthèse</button>
+        <button type="button" data-tab="ledger" role="tab" aria-selected="false">Journal bancaire</button>
+        <button type="button" data-tab="payroll" role="tab" aria-selected="false">Paie</button>
+        <button type="button" data-tab="profiles" role="tab" aria-selected="false" hidden>Personnel</button>
+        <button type="button" data-tab="rules" role="tab" aria-selected="false">Barème</button>
+        <button type="button" data-tab="deductions" role="tab" aria-selected="false">Dépenses déductibles</button>
+      </div>
+      <section id="summary" class="account-section" role="tabpanel"></section>
+      <section id="ledger" class="account-section" role="tabpanel" hidden></section>
+      <section id="payroll" class="account-section" role="tabpanel" hidden></section>
+      <section id="profiles" class="account-section" role="tabpanel" hidden></section>
+      <section id="rules" class="account-section" role="tabpanel" hidden></section>
+      <section id="deductions" class="account-section" role="tabpanel" hidden></section>
+    </div>
+  </main>
+  <footer><span>Harmony Repair · Compta</span><span>Accès selon les permissions du garage</span></footer>
+</body>
+</html>

@@ -1,0 +1,256 @@
+.accounting-shell {
+  display:grid;
+  gap:16px;
+  max-width:1380px
+}
+
+.accounting-shell>.welcome {
+  align-items:flex-end;
+  margin-bottom:0
+}
+
+.account-week,.account-field {
+  display:grid;
+  gap:6px;
+  color:#a9c1cb;
+  font-size:11px;
+  font-weight:700
+}
+
+.accounting-shell input,.accounting-shell select,.accounting-shell textarea {
+  min-width:0;
+  border:1px solid #29414a;
+  border-radius:8px;
+  padding:10px 12px;
+  background:#091319;
+  color:#eaf4f8;
+  font:13px "DM Sans",sans-serif;
+  outline-color:var(--cyan)
+}
+
+.accounting-shell textarea {
+  resize:vertical;
+  line-height:1.55
+}
+
+.account-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:0 0 16px
+}
+
+.account-tabs button,.account-secondary {
+  border:1px solid #29414a;
+  border-radius:8px;
+  padding:10px 14px;
+  background:#101b25;
+  color:#b8cbd2;
+  font:700 12px "DM Sans",sans-serif;
+  cursor:pointer
+}
+
+.account-tabs button[aria-selected=true] {
+  background:#0b3145;
+  border-color:#37bfff;
+  color:#5bd1ff
+}
+
+.account-section {
+  display:grid;
+  gap:16px
+}
+
+.accounting-shell [hidden] {
+  display:none!important
+}
+
+.account-cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(155px,1fr));
+  gap:12px
+}
+
+.account-card {
+  padding:18px;
+  border:1px solid #243b49;
+  border-radius:12px;
+  background:linear-gradient(145deg,#13232c,#0d1720)
+}
+
+.account-card span,.account-muted {
+  color:#91a9b4;
+  font-size:11px;
+  line-height:1.5
+}
+
+.account-card strong {
+  display:block;
+  margin-top:8px;
+  color:#edf8fb;
+  font:800 23px Manrope,sans-serif
+}
+
+.account-panel {
+  min-width:0
+}
+
+.account-panel h2,.account-panel h3 {
+  margin:0;
+  color:#eaf4f8;
+  font-family:Manrope,sans-serif
+}
+
+.account-panel h2 {
+  font-size:19px
+}
+
+.account-panel h3 {
+  font-size:15px
+}
+
+.account-panel p {
+  margin:8px 0;
+  color:#91a9b4;
+  font-size:12px;
+  line-height:1.55
+}
+
+.account-heading,.account-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap
+}
+
+.account-form {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  align-items:end;
+  gap:10px;
+  margin-top:14px
+}
+
+.account-form .button {
+  justify-content:center;
+  min-height:40px
+}
+
+.account-table-wrap {
+  overflow-x:auto;
+  margin-top:12px
+}
+
+.account-table {
+  width:100%;
+  border-collapse:collapse;
+  text-align:left;
+  font-size:12px;
+  color:#d9e8ed
+}
+
+.account-table th,.account-table td {
+  padding:11px 9px;
+  border-bottom:1px solid #213440;
+  vertical-align:top
+}
+
+.account-table th {
+  color:#91a9b4;
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+  white-space:nowrap
+}
+
+.account-table td {
+  white-space:nowrap
+}
+
+.account-table button,.account-row button {
+  cursor:pointer
+}
+
+.account-table .remove-link {
+  margin-left:8px
+}
+
+.account-row {
+  border:1px solid #243846;
+  border-radius:9px;
+  padding:12px;
+  margin-top:9px;
+  background:#0b151e
+}
+
+.account-row summary {
+  cursor:pointer;
+  color:#eaf4f8;
+  font-weight:700;
+  font-size:13px
+}
+
+.account-row summary small {
+  color:#91a9b4;
+  font-weight:500;
+  margin-left:8px
+}
+
+.account-row .account-form {
+  padding-top:5px
+}
+
+.account-check {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:#b8cbd2;
+  font-size:11px
+}
+
+.account-check input {
+  width:16px;
+  height:16px;
+  accent-color:var(--cyan)
+}
+
+.account-rule-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:10px;
+  margin-top:12px
+}
+
+.account-rule {
+  display:grid;
+  gap:8px;
+  padding:12px;
+  border:1px solid #243846;
+  border-radius:9px;
+  background:#0b151e
+}
+
+.account-deduction-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:10px
+}
+
+.account-pill {
+  display:inline-block;
+  padding:3px 7px;
+  border-radius:20px;
+  background:#103448;
+  color:#71d5ff;
+  font-size:10px
+}
+
+.account-warn {
+  color:#ffc86b
+}
+
+.accounting-shell .button:disabled,.account-secondary:disabled {
+  opacity:.55;
+  cursor:not-allowed
+}
